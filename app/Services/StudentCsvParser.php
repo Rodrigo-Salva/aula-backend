@@ -2,44 +2,18 @@
 
 namespace App\Services;
 
-use App\Models\Student;
-use App\Support\Csv;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
-class StudentImportService
+/** Lee y valida el CSV de alumnos. No escribe en la base de datos. */
+class StudentCsvParser
 {
     public const HEADERS = ['documento', 'nombres', 'apellidos', 'fecha_nacimiento', 'apoderado', 'telefono', 'email', 'direccion'];
 
     public const MAX_ROWS = 1000;
 
-    /** Importa todos los alumnos del archivo o ninguno. Devuelve la cantidad importada. */
-    public function import(string $path): int
-    {
-        $rows = $this->parse($path);
-        $this->assertNoExistingDocuments($rows);
-        DB::transaction(function () use ($rows) {
-            foreach ($rows as $row) {
-                Student::create([
-                    'document' => $row['documento'], 'first_name' => $row['nombres'], 'last_name' => $row['apellidos'],
-                    'birth_date' => $row['fecha_nacimiento'], 'guardian_name' => $row['apoderado'], 'guardian_phone' => $row['telefono'],
-                    'guardian_email' => $row['email'] ?: null, 'address' => $row['direccion'] ?: null, 'active' => true,
-                ]);
-            }
-        }, 3);
-
-        return count($rows);
-    }
-
-    public function writeTemplate($out): void
-    {
-        Csv::header($out, self::HEADERS);
-        Csv::header($out, ['12345678', 'Ana', 'Pérez Ramos', '2015-03-10', 'María Ramos', '999888777', 'familia@ejemplo.pe', 'Av. Ejemplo 123']);
-    }
-
     /** @return array<int, array<string, string>> filas válidas con las claves de HEADERS */
-    private function parse(string $path): array
+    public function parse(string $path): array
     {
         $handle = $this->openUtf8($path);
         $first = (string) fgets($handle);
@@ -102,13 +76,6 @@ class StudentImportService
         }
 
         return isset($seen[mb_strtolower($row['documento'])]) ? 'documento repetido en el archivo.' : null;
-    }
-
-    private function assertNoExistingDocuments(array $rows): void
-    {
-        if (Student::whereIn('document', array_column($rows, 'documento'))->exists()) {
-            throw ValidationException::withMessages(['file' => 'Uno o más documentos ya existen en el sistema.']);
-        }
     }
 
     /**

@@ -2,32 +2,31 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\StudentImportService;
+use App\Actions\Student\ImportStudentsAction;
+use App\DTOs\Student\ImportStudentsDto;
+use App\Exports\StudentImportTemplate;
+use App\Http\Requests\Student\ImportStudentsRequest;
 use App\Support\Csv;
-use Illuminate\Http\Request;
 
 class StudentImportController extends Controller
 {
-    public function __construct(private StudentImportService $imports) {}
-
     public function create()
     {
         return view('students.import');
     }
 
-    public function template()
+    public function template(StudentImportTemplate $template)
     {
-        return response()->streamDownload(function () {
+        return response()->streamDownload(function () use ($template) {
             $out = Csv::open();
-            $this->imports->writeTemplate($out);
+            $template->write($out);
             fclose($out);
         }, 'plantilla-alumnos.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
-    public function store(Request $request)
+    public function store(ImportStudentsRequest $request, ImportStudentsAction $action)
     {
-        $request->validate(['file' => ['required', 'file', 'max:2048', 'mimes:csv,txt']]);
-        $count = $this->imports->import($request->file('file')->getRealPath());
+        $count = $action->execute(ImportStudentsDto::fromRequest($request));
 
         return redirect()->route('students.index')->with('success', $count.' alumnos importados correctamente.');
     }
