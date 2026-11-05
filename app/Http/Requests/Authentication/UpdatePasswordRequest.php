@@ -15,7 +15,8 @@ class UpdatePasswordRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'current_password' => ['required', 'current_password'],
+            // El guard `sanctum` es el que identifica al usuario en esta petición.
+            'current_password' => ['required', 'current_password:sanctum'],
             'password' => ['required', 'confirmed', Password::min(10)->letters()->numbers()],
         ];
     }

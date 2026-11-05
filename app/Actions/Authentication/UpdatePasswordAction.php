@@ -4,11 +4,14 @@ namespace App\Actions\Authentication;
 
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class UpdatePasswordAction
 {
-    public function execute(User $user, string $newPassword): void
+    /** Cambia la contraseña y revoca los demás tokens; conserva el token con el que se hizo el cambio. */
+    public function execute(User $user, string $newPassword, ?PersonalAccessToken $current = null): void
     {
         $user->update(['password' => Hash::make($newPassword)]);
+        $user->tokens()->when($current, fn ($q) => $q->whereKeyNot($current->getKey()))->delete();
     }
 }

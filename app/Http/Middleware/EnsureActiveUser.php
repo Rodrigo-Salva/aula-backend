@@ -4,19 +4,17 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 
+/** Rechaza (y revoca los tokens de) cuentas desactivadas, o de docentes cuya ficha está inactiva. */
 class EnsureActiveUser
 {
     public function handle(Request $request, Closure $next)
     {
         $user = $request->user();
         if ($user && (! $user->active || ($user->role === 'docente' && ! $user->teacher?->active))) {
-            Auth::logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
+            $user->tokens()->delete();
 
-            return redirect()->route('login')->withErrors(['email' => 'Tu acceso está desactivado. Contacta al administrador.']);
+            return response()->json(['message' => 'Tu acceso está desactivado. Contacta al administrador.'], 403);
         }
 
         return $next($request);

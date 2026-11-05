@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\Middleware;
 
 abstract class Controller
@@ -23,5 +24,11 @@ abstract class Controller
             new Middleware("can:update,{$parameter}", only: ['edit', 'update']),
             new Middleware("can:delete,{$parameter}", only: ['destroy']),
         ];
+    }
+
+    /** Tamaño de página pedido por el cliente (`per_page`), acotado a 100. */
+    protected function perPage(Request $request, int $default = 15): int
+    {
+        return max(1, min(100, (int) $request->query('per_page', $default)));
     }
 }

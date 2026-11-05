@@ -30,7 +30,8 @@ class CheckSchool extends Command
             $checks['Entorno de producción'] = app()->environment('production');
             $checks['Depuración desactivada'] = ! config('app.debug');
             $checks['URL pública HTTPS'] = str_starts_with(config('app.url'), 'https://');
-            $checks['Cookie de sesión segura'] = (bool) config('session.secure');
+            $checks['Frontend HTTPS configurado (FRONTEND_URL)'] = str_starts_with((string) config('app.frontend_url'), 'https://');
+            $checks['CORS limitado al frontend'] = config('cors.allowed_origins') !== [] && ! in_array('*', config('cors.allowed_origins'), true);
             $checks['Correo de salida configurado'] = ! in_array(config('mail.default'), ['log', 'array'], true) && filled(config('mail.from.address'));
             $checks['Cuenta de base distinta de root'] = config('database.connections.'.config('database.default').'.username') !== 'root';
         }

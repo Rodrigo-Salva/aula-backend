@@ -21,21 +21,13 @@ use App\Models\StudentDocument;
 use App\Models\Teacher;
 use App\Models\User;
 use App\Observers\AuditObserver;
-use Illuminate\Pagination\Paginator;
-use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\View;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
-    public function register(): void
-    {
-        //
-    }
-
     /**
      * Bootstrap any application services.
      */
@@ -44,12 +36,7 @@ class AppServiceProvider extends ServiceProvider
         foreach ([User::class, Student::class, AcademicYear::class, AcademicTerm::class, DocumentRequirement::class, Classroom::class, Course::class, Enrollment::class, Charge::class, Payment::class, CashClosing::class, StudentDocument::class, EnrollmentTransfer::class, Teacher::class, Lesson::class, Attendance::class, Grade::class, SchoolSetting::class] as $model) {
             $model::observe(AuditObserver::class);
         }
-        View::composer('*', function ($view) {
-            if (! request()->attributes->has('aula.school')) {
-                request()->attributes->set('aula.school', Schema::hasTable('school_settings') ? SchoolSetting::find(1) : null);
-            }
-            $view->with('school', request()->attributes->get('aula.school'));
-        });
-        Paginator::defaultView('pagination');
+        // Límite general por usuario autenticado (o por IP si no hay sesión).
+        RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)->by($request->user()?->id ?: $request->ip()));
     }
 }

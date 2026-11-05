@@ -3,24 +3,26 @@
 namespace App\Actions\Authentication;
 
 use App\DTOs\Authentication\LoginDto;
-use Illuminate\Support\Facades\Auth;
+use App\Models\User;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Inicia sesión solo con cuentas activas; un docente además necesita su ficha docente activa.
- * Debe llamarse con la sesión ya iniciada en la petición para regenerarla.
+ * Valida las credenciales y emite un token de API.
+ * Solo ingresan cuentas activas; un docente además necesita su ficha docente activa.
  */
 class LoginUserAction
 {
-    public function execute(LoginDto $dto): void
+    /** @return array{user: User, token: string} */
+    public function execute(LoginDto $dto): array
     {
-        $credentials = ['email' => $dto->email, 'password' => $dto->password, 'active' => true,
-            fn ($query) => $query->where(fn ($q) => $q->where('role', '!=', 'docente')->orWhereHas('teacher', fn ($t) => $t->where('active', true))),
-        ];
-        if (! Auth::attempt($credentials)) {
+        $user = User::with('teacher')->where('email', $dto->email)->first();
+        $valid = $user && $user->active && Hash::check($dto->password, $user->password)
+            && ($user->role !== 'docente' || $user->teacher?->active);
+        if (! $valid) {
             throw ValidationException::withMessages(['email' => 'Las credenciales no son correctas o el acceso está desactivado.']);
         }
-        request()->session()->regenerate();
-        request()->session()->put('password_hash_web', Auth::user()->getAuthPassword());
+
+        return ['user' => $user, 'token' => $user->createToken($dto->deviceName ?? 'api')->plainTextToken];
     }
 }

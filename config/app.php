@@ -95,6 +95,18 @@ return [
     |
     */
 
+    /*
+    |--------------------------------------------------------------------------
+    | URL del frontend
+    |--------------------------------------------------------------------------
+    |
+    | Base de los enlaces que se envían por correo (p. ej. recuperar contraseña).
+    | La API no sirve vistas: el enlace apunta a la aplicación cliente.
+    |
+    */
+
+    'frontend_url' => rtrim((string) env('FRONTEND_URL', env('APP_URL', 'http://localhost')), '/'),
+
     'cipher' => 'AES-256-CBC',
 
     'key' => env('APP_KEY'),
