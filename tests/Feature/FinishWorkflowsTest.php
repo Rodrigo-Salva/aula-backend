@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Billing\RegisterPaymentAction;
 use App\Actions\Enrollment\EnrollStudentAction;
+use App\DTOs\Billing\RegisterPaymentDto;
 use App\DTOs\Enrollment\EnrollStudentDto;
 use App\Models\AcademicYear;
 use App\Models\CashClosing;
@@ -17,7 +19,6 @@ use App\Models\SchoolSetting;
 use App\Models\Student;
 use App\Models\StudentDocument;
 use App\Models\User;
-use App\Services\BillingService;
 use App\Services\DocumentCompliance;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -105,7 +106,7 @@ class FinishWorkflowsTest extends TestCase
     {
         $charge = Charge::create(['enrollment_id' => $this->enrollment->id, 'concept' => 'Pensión', 'due_on' => '2026-11-10', 'amount_cents' => 10000]);
         $data = ['amount' => '30.00', 'paid_on' => '2026-11-04', 'method' => 'Efectivo', 'request_id' => (string) Str::uuid()];
-        $payment = app(BillingService::class)->pay($charge, $data, $this->admin->id);
+        $payment = app(RegisterPaymentAction::class)->execute($charge, RegisterPaymentDto::fromArray($data, $this->admin->id));
         $this->post('/cash-closing', ['closed_on' => '2026-11-04'])->assertSessionHasNoErrors();
         $this->post("/charges/{$charge->id}/payments", array_merge($data, ['request_id' => (string) Str::uuid()]))->assertSessionHasErrors('paid_on');
         $this->patch("/payments/{$payment->id}/void", ['reason' => 'Error'])->assertSessionHasErrors('paid_on');

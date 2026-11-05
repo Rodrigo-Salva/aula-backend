@@ -2,13 +2,21 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Billing\CancelChargeAction;
+use App\Actions\Billing\CreateChargesAction;
+use App\Actions\Billing\RegisterPaymentAction;
+use App\Actions\Billing\VoidPaymentAction;
+use App\DTOs\Billing\CreateChargesDto;
+use App\DTOs\Billing\ReasonDto;
+use App\DTOs\Billing\RegisterPaymentDto;
+use App\Http\Requests\Billing\CreateChargesRequest;
+use App\Http\Requests\Billing\ReasonRequest;
+use App\Http\Requests\Billing\RegisterPaymentRequest;
 use App\Models\Charge;
 use App\Models\Enrollment;
 use App\Models\Payment;
-use App\Services\BillingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 
 class BillingController extends Controller
 {
@@ -29,19 +37,16 @@ class BillingController extends Controller
         return view('billing.show', compact('enrollment'));
     }
 
-    public function store(Request $request, BillingService $service)
+    public function store(CreateChargesRequest $request, CreateChargesAction $action)
     {
-        $data = $request->validate(['enrollment_id' => ['required', 'integer', 'exists:enrollments,id'], 'concept' => ['required', 'string', 'max:100'], 'amount' => ['required', 'string'], 'due_on' => ['required', 'date_format:Y-m-d'], 'installments' => ['required', 'integer', 'between:1,12']]);
-        $service->createCharges($data);
+        $action->execute(CreateChargesDto::fromRequest($request));
 
         return back()->with('success', 'Cuotas generadas.');
     }
 
-    public function pay(Request $request, Charge $charge, BillingService $service)
+    public function pay(RegisterPaymentRequest $request, Charge $charge, RegisterPaymentAction $action)
     {
-        $data = $request->validate(['amount' => ['required', 'string'], 'paid_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
-            'method' => ['required', Rule::in(['Efectivo', 'Transferencia', 'Tarjeta', 'Yape / Plin'])], 'reference' => ['nullable', 'string', 'max:120'], 'request_id' => ['required', 'uuid']]);
-        $payment = $service->pay($charge, $data, $request->user()->id);
+        $payment = $action->execute($charge, RegisterPaymentDto::fromRequest($request));
 
         return redirect()->route('payments.receipt', $payment)->with('success', 'Pago registrado.');
     }
@@ -54,18 +59,16 @@ class BillingController extends Controller
         return view('billing.receipt', compact('payment'));
     }
 
-    public function void(Request $request, Payment $payment, BillingService $service)
+    public function void(ReasonRequest $request, Payment $payment, VoidPaymentAction $action)
     {
-        $data = $request->validate(['reason' => ['required', 'string', 'max:500']]);
-        $service->voidPayment($payment, $data['reason']);
+        $action->execute($payment, ReasonDto::fromRequest($request));
 
         return back()->with('success', 'Pago anulado; el saldo se ha actualizado.');
     }
 
-    public function cancel(Request $request, Charge $charge, BillingService $service)
+    public function cancel(ReasonRequest $request, Charge $charge, CancelChargeAction $action)
     {
-        $data = $request->validate(['reason' => ['required', 'string', 'max:500']]);
-        $service->cancelCharge($charge, $data['reason']);
+        $action->execute($charge, ReasonDto::fromRequest($request));
 
         return back()->with('success', 'Cuota anulada.');
     }

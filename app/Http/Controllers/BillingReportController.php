@@ -2,12 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Billing\CloseCashAction;
+use App\Actions\Billing\ReopenCashAction;
+use App\DTOs\Billing\CloseCashDto;
+use App\DTOs\Billing\ReasonDto;
+use App\Http\Requests\Billing\CloseCashRequest;
+use App\Http\Requests\Billing\ReasonRequest;
 use App\Http\Requests\BillingReportRequest;
 use App\Models\CashClosing;
 use App\Services\BillingReportService;
-use App\Services\CashClosingService;
 use App\Support\Csv;
-use Illuminate\Http\Request;
 
 class BillingReportController extends Controller
 {
@@ -36,18 +40,16 @@ class BillingReportController extends Controller
         }, $type.'-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
-    public function close(Request $request, CashClosingService $service)
+    public function close(CloseCashRequest $request, CloseCashAction $action)
     {
-        $data = $request->validate(['closed_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'], 'note' => ['nullable', 'string', 'max:500']]);
-        $service->close($data['closed_on'], $request->user()->id, $data['note'] ?? null);
+        $action->execute(CloseCashDto::fromRequest($request));
 
         return back()->with('success', 'Caja cerrada. Los pagos de esa fecha quedaron bloqueados.');
     }
 
-    public function reopen(Request $request, CashClosing $closing, CashClosingService $service)
+    public function reopen(ReasonRequest $request, CashClosing $closing, ReopenCashAction $action)
     {
-        $data = $request->validate(['reason' => ['required', 'string', 'max:500']]);
-        $service->reopen($closing, $request->user()->id, $data['reason']);
+        $action->execute($closing, ReasonDto::fromRequest($request));
 
         return back()->with('success', 'Caja reabierta con motivo registrado.');
     }

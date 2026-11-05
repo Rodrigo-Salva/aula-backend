@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Billing\RegisterPaymentAction;
 use App\Actions\Enrollment\EnrollStudentAction;
+use App\DTOs\Billing\RegisterPaymentDto;
 use App\DTOs\Enrollment\EnrollStudentDto;
 use App\Models\AcademicYear;
 use App\Models\Attendance;
@@ -17,7 +19,6 @@ use App\Models\Student;
 use App\Models\StudentDocument;
 use App\Models\Teacher;
 use App\Models\User;
-use App\Services\BillingService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -94,7 +95,7 @@ class SchoolModulesTest extends TestCase
     public function test_new_staff_pages_render_with_real_relations(): void
     {
         $charge = $this->charge();
-        $payment = app(BillingService::class)->pay($charge, $this->paymentData(), $this->admin->id);
+        $payment = app(RegisterPaymentAction::class)->execute($charge, RegisterPaymentDto::fromArray($this->paymentData(), $this->admin->id));
         Grade::create(['enrollment_id' => $this->enrollment->id, 'course_id' => $this->course->id, 'term' => 1, 'mark' => 'A', 'user_id' => $this->admin->id]);
         Lesson::create($this->lessonData());
         $this->family(); // exercises the user assignment form as well.
@@ -140,7 +141,7 @@ class SchoolModulesTest extends TestCase
     public function test_payment_void_restores_balance_and_paid_charge_cannot_be_cancelled(): void
     {
         $charge = $this->charge();
-        $payment = app(BillingService::class)->pay($charge, $this->paymentData(), $this->admin->id);
+        $payment = app(RegisterPaymentAction::class)->execute($charge, RegisterPaymentDto::fromArray($this->paymentData(), $this->admin->id));
         $this->patch('/charges/'.$charge->id.'/cancel', ['reason' => 'Corrección'])->assertSessionHasErrors('reason');
         $this->patch('/payments/'.$payment->id.'/void', ['reason' => 'Pago duplicado'])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame(10000, $charge->fresh()->balance_cents);
@@ -202,7 +203,7 @@ class SchoolModulesTest extends TestCase
         $document = StudentDocument::create(['student_id' => $this->student->id, 'user_id' => $this->admin->id, 'kind' => 'dni', 'original_name' => 'dni.pdf', 'path' => 'private/test.pdf', 'mime' => 'application/pdf']);
         Storage::disk('local')->put($document->path, '%PDF-1.4 test');
         $charge = $this->charge();
-        $payment = app(BillingService::class)->pay($charge, $this->paymentData(), $this->admin->id);
+        $payment = app(RegisterPaymentAction::class)->execute($charge, RegisterPaymentDto::fromArray($this->paymentData(), $this->admin->id));
         $family = $this->family();
         $this->actingAs($family);
         $this->get('/')->assertRedirect('/portal');

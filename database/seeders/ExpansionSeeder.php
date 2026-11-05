@@ -2,6 +2,8 @@
 
 namespace Database\Seeders;
 
+use App\Actions\Billing\RegisterPaymentAction;
+use App\DTOs\Billing\RegisterPaymentDto;
 use App\Models\Charge;
 use App\Models\Classroom;
 use App\Models\Grade;
@@ -10,7 +12,6 @@ use App\Models\SchoolSetting;
 use App\Models\Student;
 use App\Models\Teacher;
 use App\Models\User;
-use App\Services\BillingService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
@@ -52,7 +53,7 @@ class ExpansionSeeder extends Seeder
             }
             $charge = Charge::firstOrCreate(['enrollment_id' => $enrollment->id, 'concept' => 'Pensión de demostración', 'due_on' => '2026-11-10'], ['amount_cents' => 25000]);
             if (! $charge->payments()->exists() && ! $charge->cancelled_at) {
-                app(BillingService::class)->pay($charge, ['amount' => '100.00', 'paid_on' => now()->toDateString(), 'method' => 'Efectivo', 'reference' => 'Ejemplo ficticio', 'request_id' => '3df123c5-3950-4207-9476-314c3d20508c'], $admin->id);
+                app(RegisterPaymentAction::class)->execute($charge, RegisterPaymentDto::fromArray(['amount' => '100.00', 'paid_on' => now()->toDateString(), 'method' => 'Efectivo', 'reference' => 'Ejemplo ficticio', 'request_id' => '3df123c5-3950-4207-9476-314c3d20508c'], $admin->id));
             }
         });
     }
