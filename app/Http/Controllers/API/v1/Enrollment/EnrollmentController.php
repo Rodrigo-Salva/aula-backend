@@ -2,14 +2,14 @@
 
 namespace App\Http\Controllers\API\v1\Enrollment;
 
-use App\Actions\Enrollment\ChangeEnrollmentStatusAction;
-use App\Actions\Enrollment\EnrollStudentAction;
-use App\DTOs\Enrollment\ChangeEnrollmentStatusDto;
-use App\DTOs\Enrollment\EnrollStudentDto;
+use App\Actions\v1\Enrollment\ChangeEnrollmentStatusAction;
+use App\Actions\v1\Enrollment\EnrollStudentAction;
+use App\DTOs\v1\Enrollment\ChangeEnrollmentStatusDto;
+use App\DTOs\v1\Enrollment\EnrollStudentDto;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Enrollment\StoreEnrollmentRequest;
-use App\Http\Requests\Enrollment\UpdateEnrollmentRequest;
-use App\Http\Resources\EnrollmentResource;
+use App\Http\Requests\API\v1\Enrollment\StoreEnrollmentRequest;
+use App\Http\Requests\API\v1\Enrollment\UpdateEnrollmentRequest;
+use App\Http\Resources\v1\EnrollmentResource;
 use App\Models\Enrollment;
 use App\Services\DocumentCompliance;
 use App\Support\Csv;

@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers\API\v1\Teaching;
 
-use App\Actions\Lesson\ScheduleLessonAction;
-use App\DTOs\Lesson\ScheduleLessonDto;
+use App\Actions\v1\Lesson\ScheduleLessonAction;
+use App\DTOs\v1\Lesson\ScheduleLessonDto;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Lesson\ScheduleLessonRequest;
-use App\Http\Resources\LessonResource;
+use App\Http\Requests\API\v1\Lesson\ScheduleLessonRequest;
+use App\Http\Resources\v1\LessonResource;
 use App\Models\Lesson;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

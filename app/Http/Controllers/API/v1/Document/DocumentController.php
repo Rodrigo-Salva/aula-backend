@@ -2,14 +2,14 @@
 
 namespace App\Http\Controllers\API\v1\Document;
 
-use App\Actions\Document\ReviewDocumentAction;
-use App\Actions\Document\UploadDocumentAction;
-use App\DTOs\Document\ReviewDocumentDto;
-use App\DTOs\Document\UploadDocumentDto;
+use App\Actions\v1\Document\ReviewDocumentAction;
+use App\Actions\v1\Document\UploadDocumentAction;
+use App\DTOs\v1\Document\ReviewDocumentDto;
+use App\DTOs\v1\Document\UploadDocumentDto;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Document\ReviewDocumentRequest;
-use App\Http\Requests\Document\UploadDocumentRequest;
-use App\Http\Resources\StudentDocumentResource;
+use App\Http\Requests\API\v1\Document\ReviewDocumentRequest;
+use App\Http\Requests\API\v1\Document\UploadDocumentRequest;
+use App\Http\Resources\v1\StudentDocumentResource;
 use App\Models\Student;
 use App\Models\StudentDocument;
 use Illuminate\Support\Facades\Gate;

@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers\API\v1\Teaching;
 
-use App\Actions\Attendance\SaveAttendanceAction;
-use App\DTOs\Attendance\SaveAttendanceDto;
+use App\Actions\v1\Attendance\SaveAttendanceAction;
+use App\DTOs\v1\Attendance\SaveAttendanceDto;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Attendance\SaveAttendanceRequest;
-use App\Http\Resources\ClassroomResource;
-use App\Http\Resources\EnrollmentResource;
+use App\Http\Requests\API\v1\Attendance\SaveAttendanceRequest;
+use App\Http\Resources\v1\ClassroomResource;
+use App\Http\Resources\v1\EnrollmentResource;
 use App\Models\Classroom;
 use App\Services\EnrollmentTimeline;
 use App\Services\TeachingAccess;

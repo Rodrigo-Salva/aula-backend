@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers\API\v1\Enrollment;
 
-use App\Actions\Enrollment\TransferEnrollmentAction;
-use App\DTOs\Enrollment\TransferEnrollmentDto;
+use App\Actions\v1\Enrollment\TransferEnrollmentAction;
+use App\DTOs\v1\Enrollment\TransferEnrollmentDto;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Enrollment\TransferEnrollmentRequest;
-use App\Http\Resources\ClassroomResource;
-use App\Http\Resources\EnrollmentResource;
+use App\Http\Requests\API\v1\Enrollment\TransferEnrollmentRequest;
+use App\Http\Resources\v1\ClassroomResource;
+use App\Http\Resources\v1\EnrollmentResource;
 use App\Models\Classroom;
 use App\Models\Enrollment;
 

@@ -2,17 +2,17 @@
 
 namespace App\Http\Controllers\API\v1\Admin;
 
-use App\Actions\User\CreateUserAction;
-use App\Actions\User\LinkGuardianStudentsAction;
-use App\Actions\User\UpdateUserAction;
-use App\DTOs\User\CreateUserDto;
-use App\DTOs\User\LinkGuardianStudentsDto;
-use App\DTOs\User\UpdateUserDto;
+use App\Actions\v1\User\CreateUserAction;
+use App\Actions\v1\User\LinkGuardianStudentsAction;
+use App\Actions\v1\User\UpdateUserAction;
+use App\DTOs\v1\User\CreateUserDto;
+use App\DTOs\v1\User\LinkGuardianStudentsDto;
+use App\DTOs\v1\User\UpdateUserDto;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\User\LinkGuardianStudentsRequest;
-use App\Http\Requests\User\StoreUserRequest;
-use App\Http\Requests\User\UpdateUserRequest;
-use App\Http\Resources\UserResource;
+use App\Http\Requests\API\v1\User\LinkGuardianStudentsRequest;
+use App\Http\Requests\API\v1\User\StoreUserRequest;
+use App\Http\Requests\API\v1\User\UpdateUserRequest;
+use App\Http\Resources\v1\UserResource;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;

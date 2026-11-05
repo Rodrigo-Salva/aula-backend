@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\API\v1\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Http\Resources\AuditLogResource;
+use App\Http\Resources\v1\AuditLogResource;
 use App\Models\AuditLog;
 use Illuminate\Http\Request;
 

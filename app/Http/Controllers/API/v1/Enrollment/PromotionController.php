@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers\API\v1\Enrollment;
 
-use App\Actions\Promotion\RenewEnrollmentsAction;
-use App\DTOs\Promotion\RenewEnrollmentsDto;
+use App\Actions\v1\Promotion\RenewEnrollmentsAction;
+use App\DTOs\v1\Promotion\RenewEnrollmentsDto;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Promotion\RenewEnrollmentsRequest;
-use App\Http\Resources\ClassroomResource;
-use App\Http\Resources\EnrollmentResource;
+use App\Http\Requests\API\v1\Promotion\RenewEnrollmentsRequest;
+use App\Http\Resources\v1\ClassroomResource;
+use App\Http\Resources\v1\EnrollmentResource;
 use App\Models\Classroom;
 use App\Services\PromotionRules;
 use Illuminate\Http\JsonResponse;

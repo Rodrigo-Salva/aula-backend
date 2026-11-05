@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\API\v1\Authentication;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Authentication\ForgotPasswordRequest;
-use App\Http\Requests\Authentication\ResetPasswordRequest;
+use App\Http\Requests\API\v1\Authentication\ForgotPasswordRequest;
+use App\Http\Requests\API\v1\Authentication\ResetPasswordRequest;
 use App\Models\User;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\JsonResponse;

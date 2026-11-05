@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers\API\v1\Academic;
 
-use App\Actions\Year\CreateAcademicYearAction;
-use App\Actions\Year\UpdateAcademicYearAction;
-use App\DTOs\Year\AcademicYearDto;
+use App\Actions\v1\Year\CreateAcademicYearAction;
+use App\Actions\v1\Year\UpdateAcademicYearAction;
+use App\DTOs\v1\Year\AcademicYearDto;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Year\AcademicYearRequest;
-use App\Http\Resources\AcademicYearResource;
+use App\Http\Requests\API\v1\Year\AcademicYearRequest;
+use App\Http\Resources\v1\AcademicYearResource;
 use App\Models\AcademicYear;
 use Illuminate\Routing\Controllers\HasMiddleware;
 

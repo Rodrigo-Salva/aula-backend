@@ -8,10 +8,10 @@ if (! $app->environment('local') || config('database.default') !== 'mysql') {
     fwrite(STDERR, "Esta comprobación requiere MySQL y APP_ENV=local.\n");
     exit(1);
 }
-use App\Actions\Enrollment\ChangeEnrollmentStatusAction;
-use App\Actions\Enrollment\EnrollStudentAction;
-use App\DTOs\Enrollment\ChangeEnrollmentStatusDto;
-use App\DTOs\Enrollment\EnrollStudentDto;
+use App\Actions\v1\Enrollment\ChangeEnrollmentStatusAction;
+use App\Actions\v1\Enrollment\EnrollStudentAction;
+use App\DTOs\v1\Enrollment\ChangeEnrollmentStatusDto;
+use App\DTOs\v1\Enrollment\EnrollStudentDto;
 use App\Models\AcademicYear;
 use App\Models\Classroom;
 use App\Models\Student;

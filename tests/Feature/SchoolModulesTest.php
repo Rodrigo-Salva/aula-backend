@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Actions\Billing\RegisterPaymentAction;
-use App\Actions\Enrollment\EnrollStudentAction;
-use App\DTOs\Billing\RegisterPaymentDto;
-use App\DTOs\Enrollment\EnrollStudentDto;
+use App\Actions\v1\Billing\RegisterPaymentAction;
+use App\Actions\v1\Enrollment\EnrollStudentAction;
+use App\DTOs\v1\Billing\RegisterPaymentDto;
+use App\DTOs\v1\Enrollment\EnrollStudentDto;
 use App\Models\AcademicYear;
 use App\Models\Attendance;
 use App\Models\AuditLog;

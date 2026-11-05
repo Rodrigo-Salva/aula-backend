@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers\API\v1\Student;
 
-use App\Actions\Student\ImportStudentsAction;
-use App\DTOs\Student\ImportStudentsDto;
+use App\Actions\v1\Student\ImportStudentsAction;
+use App\DTOs\v1\Student\ImportStudentsDto;
 use App\Exports\StudentImportTemplate;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Student\ImportStudentsRequest;
+use App\Http\Requests\API\v1\Student\ImportStudentsRequest;
 use App\Support\Csv;
 use Illuminate\Http\JsonResponse;
 

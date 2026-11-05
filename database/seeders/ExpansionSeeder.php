@@ -2,8 +2,8 @@
 
 namespace Database\Seeders;
 
-use App\Actions\Billing\RegisterPaymentAction;
-use App\DTOs\Billing\RegisterPaymentDto;
+use App\Actions\v1\Billing\RegisterPaymentAction;
+use App\DTOs\v1\Billing\RegisterPaymentDto;
 use App\Models\Charge;
 use App\Models\Classroom;
 use App\Models\Grade;

@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers\API\v1\Admin;
 
-use App\Actions\Setting\UpdateSchoolSettingsAction;
-use App\DTOs\Setting\UpdateSchoolSettingsDto;
+use App\Actions\v1\Setting\UpdateSchoolSettingsAction;
+use App\DTOs\v1\Setting\UpdateSchoolSettingsDto;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Setting\UpdateSchoolSettingsRequest;
+use App\Http\Requests\API\v1\Setting\UpdateSchoolSettingsRequest;
 use App\Models\SchoolSetting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Storage;

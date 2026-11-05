@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers\API\v1\Document;
 
-use App\Actions\Document\UpdateDocumentRequirementsAction;
-use App\DTOs\Document\UpdateDocumentRequirementsDto;
+use App\Actions\v1\Document\UpdateDocumentRequirementsAction;
+use App\DTOs\v1\Document\UpdateDocumentRequirementsDto;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Document\UpdateDocumentRequirementsRequest;
-use App\Http\Resources\AcademicYearResource;
+use App\Http\Requests\API\v1\Document\UpdateDocumentRequirementsRequest;
+use App\Http\Resources\v1\AcademicYearResource;
 use App\Models\AcademicYear;
 
 class DocumentRequirementController extends Controller

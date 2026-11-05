@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers\API\v1\Teaching;
 
-use App\Actions\Teacher\CreateTeacherAction;
-use App\Actions\Teacher\UpdateTeacherAction;
-use App\DTOs\Teacher\TeacherDto;
+use App\Actions\v1\Teacher\CreateTeacherAction;
+use App\Actions\v1\Teacher\UpdateTeacherAction;
+use App\DTOs\v1\Teacher\TeacherDto;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Teacher\TeacherRequest;
-use App\Http\Resources\TeacherResource;
+use App\Http\Requests\API\v1\Teacher\TeacherRequest;
+use App\Http\Resources\v1\TeacherResource;
 use App\Models\Teacher;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;

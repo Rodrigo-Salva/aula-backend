@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers\API\v1\Academic;
 
-use App\Actions\Classroom\CreateClassroomAction;
-use App\Actions\Classroom\UpdateClassroomAction;
-use App\DTOs\Classroom\ClassroomDto;
+use App\Actions\v1\Classroom\CreateClassroomAction;
+use App\Actions\v1\Classroom\UpdateClassroomAction;
+use App\DTOs\v1\Classroom\ClassroomDto;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Classroom\ClassroomRequest;
-use App\Http\Resources\ClassroomResource;
+use App\Http\Requests\API\v1\Classroom\ClassroomRequest;
+use App\Http\Resources\v1\ClassroomResource;
 use App\Models\Classroom;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;

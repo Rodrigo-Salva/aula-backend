@@ -2,17 +2,17 @@
 
 namespace App\Http\Controllers\API\v1\Billing;
 
-use App\Actions\Billing\CloseCashAction;
-use App\Actions\Billing\ReopenCashAction;
-use App\DTOs\Billing\CloseCashDto;
-use App\DTOs\Billing\ReasonDto;
+use App\Actions\v1\Billing\CloseCashAction;
+use App\Actions\v1\Billing\ReopenCashAction;
+use App\DTOs\v1\Billing\CloseCashDto;
+use App\DTOs\v1\Billing\ReasonDto;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Billing\CloseCashRequest;
-use App\Http\Requests\Billing\ReasonRequest;
-use App\Http\Requests\BillingReportRequest;
-use App\Http\Resources\CashClosingResource;
-use App\Http\Resources\ChargeResource;
-use App\Http\Resources\PaymentResource;
+use App\Http\Requests\API\v1\Billing\BillingReportRequest;
+use App\Http\Requests\API\v1\Billing\CloseCashRequest;
+use App\Http\Requests\API\v1\Billing\ReasonRequest;
+use App\Http\Resources\v1\CashClosingResource;
+use App\Http\Resources\v1\ChargeResource;
+use App\Http\Resources\v1\PaymentResource;
 use App\Models\CashClosing;
 use App\Services\BillingReportService;
 use App\Support\Csv;

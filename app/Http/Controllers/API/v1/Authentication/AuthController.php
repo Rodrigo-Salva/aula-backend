@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers\API\v1\Authentication;
 
-use App\Actions\Authentication\LoginUserAction;
-use App\Actions\Authentication\UpdatePasswordAction;
-use App\DTOs\Authentication\LoginDto;
+use App\Actions\v1\Authentication\LoginUserAction;
+use App\Actions\v1\Authentication\UpdatePasswordAction;
+use App\DTOs\v1\Authentication\LoginDto;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Authentication\LoginRequest;
-use App\Http\Requests\Authentication\UpdatePasswordRequest;
-use App\Http\Resources\UserResource;
+use App\Http\Requests\API\v1\Authentication\LoginRequest;
+use App\Http\Requests\API\v1\Authentication\UpdatePasswordRequest;
+use App\Http\Resources\v1\UserResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 

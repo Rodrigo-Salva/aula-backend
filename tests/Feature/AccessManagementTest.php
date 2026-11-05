@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Actions\Enrollment\EnrollStudentAction;
-use App\DTOs\Enrollment\EnrollStudentDto;
+use App\Actions\v1\Enrollment\EnrollStudentAction;
+use App\DTOs\v1\Enrollment\EnrollStudentDto;
 use App\Models\AcademicYear;
 use App\Models\AuditLog;
 use App\Models\Classroom;

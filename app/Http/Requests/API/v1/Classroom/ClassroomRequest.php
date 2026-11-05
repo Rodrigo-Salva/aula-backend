@@ -1,0 +1,35 @@
+<?php
+
+namespace App\Http\Requests\API\v1\Classroom;
+
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+/** Alta y edición de secciones. */
+class ClassroomRequest extends FormRequest
+{
+    public const LEVELS = ['Inicial', 'Primaria', 'Secundaria'];
+
+    public function authorize(): bool
+    {
+        return $this->user()->can('admin');
+    }
+
+    public function rules(): array
+    {
+        $classroom = $this->route('classroom');
+        $maxGrade = $this->input('level') === 'Primaria' ? 6 : 5;
+        $minGrade = $this->input('level') === 'Inicial' ? 3 : 1;
+
+        return [
+            'academic_year_id' => ['required', 'exists:academic_years,id'],
+            'level' => ['required', Rule::in(self::LEVELS)],
+            'grade' => ['required', 'integer', 'min:'.$minGrade, 'max:'.$maxGrade],
+            'section' => ['required', 'string', 'max:10', Rule::unique('classrooms')->where(fn ($q) => $q->where('academic_year_id', $this->input('academic_year_id'))->where('level', $this->input('level'))->where('grade', $this->input('grade')))->ignore($classroom)],
+            'capacity' => ['required', 'integer', 'min:1', 'max:100'],
+            'tutor' => ['nullable', 'string', 'max:150'],
+            'courses' => ['nullable', 'array'],
+            'courses.*' => ['integer', 'distinct', 'exists:courses,id'],
+        ];
+    }
+}

@@ -2,20 +2,20 @@
 
 namespace App\Http\Controllers\API\v1\Billing;
 
-use App\Actions\Billing\CancelChargeAction;
-use App\Actions\Billing\CreateChargesAction;
-use App\Actions\Billing\RegisterPaymentAction;
-use App\Actions\Billing\VoidPaymentAction;
-use App\DTOs\Billing\CreateChargesDto;
-use App\DTOs\Billing\ReasonDto;
-use App\DTOs\Billing\RegisterPaymentDto;
+use App\Actions\v1\Billing\CancelChargeAction;
+use App\Actions\v1\Billing\CreateChargesAction;
+use App\Actions\v1\Billing\RegisterPaymentAction;
+use App\Actions\v1\Billing\VoidPaymentAction;
+use App\DTOs\v1\Billing\CreateChargesDto;
+use App\DTOs\v1\Billing\ReasonDto;
+use App\DTOs\v1\Billing\RegisterPaymentDto;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Billing\CreateChargesRequest;
-use App\Http\Requests\Billing\ReasonRequest;
-use App\Http\Requests\Billing\RegisterPaymentRequest;
-use App\Http\Resources\ChargeResource;
-use App\Http\Resources\EnrollmentResource;
-use App\Http\Resources\PaymentResource;
+use App\Http\Requests\API\v1\Billing\CreateChargesRequest;
+use App\Http\Requests\API\v1\Billing\ReasonRequest;
+use App\Http\Requests\API\v1\Billing\RegisterPaymentRequest;
+use App\Http\Resources\v1\ChargeResource;
+use App\Http\Resources\v1\EnrollmentResource;
+use App\Http\Resources\v1\PaymentResource;
 use App\Models\Charge;
 use App\Models\Enrollment;
 use App\Models\Payment;

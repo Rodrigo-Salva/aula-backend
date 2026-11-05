@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers\API\v1\Student;
 
-use App\Actions\Student\CreateStudentAction;
-use App\Actions\Student\UpdateStudentAction;
-use App\DTOs\Student\StudentDto;
+use App\Actions\v1\Student\CreateStudentAction;
+use App\Actions\v1\Student\UpdateStudentAction;
+use App\DTOs\v1\Student\StudentDto;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Student\StudentRequest;
-use App\Http\Resources\StudentResource;
+use App\Http\Requests\API\v1\Student\StudentRequest;
+use App\Http\Resources\v1\StudentResource;
 use App\Models\Student;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;

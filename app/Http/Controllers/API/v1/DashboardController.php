@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\API\v1;
 
 use App\Http\Controllers\Controller;
-use App\Http\Resources\ClassroomResource;
-use App\Http\Resources\EnrollmentResource;
+use App\Http\Resources\v1\ClassroomResource;
+use App\Http\Resources\v1\EnrollmentResource;
 use App\Models\AcademicYear;
 use App\Models\Classroom;
 use App\Models\Enrollment;

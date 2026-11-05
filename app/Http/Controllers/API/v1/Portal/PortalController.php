@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\API\v1\Portal;
 
 use App\Http\Controllers\Controller;
-use App\Http\Resources\AttendanceResource;
-use App\Http\Resources\StudentResource;
+use App\Http\Resources\v1\AttendanceResource;
+use App\Http\Resources\v1\StudentResource;
 use App\Models\Attendance;
 use App\Models\Student;
 use Illuminate\Http\JsonResponse;

@@ -2,14 +2,14 @@
 
 namespace App\Http\Controllers\API\v1\Academic;
 
-use App\Actions\Term\ChangeTermStatusAction;
-use App\Actions\Term\UpdateTermDatesAction;
-use App\DTOs\Term\ChangeTermStatusDto;
-use App\DTOs\Term\UpdateTermDatesDto;
+use App\Actions\v1\Term\ChangeTermStatusAction;
+use App\Actions\v1\Term\UpdateTermDatesAction;
+use App\DTOs\v1\Term\ChangeTermStatusDto;
+use App\DTOs\v1\Term\UpdateTermDatesDto;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Term\ChangeTermStatusRequest;
-use App\Http\Requests\Term\UpdateTermDatesRequest;
-use App\Http\Resources\AcademicTermResource;
+use App\Http\Requests\API\v1\Term\ChangeTermStatusRequest;
+use App\Http\Requests\API\v1\Term\UpdateTermDatesRequest;
+use App\Http\Resources\v1\AcademicTermResource;
 use App\Models\AcademicTerm;
 use App\Models\AcademicYear;
 

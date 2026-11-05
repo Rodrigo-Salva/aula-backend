@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers\API\v1\Teaching;
 
-use App\Actions\Grade\SaveGradesAction;
-use App\DTOs\Grade\SaveGradesDto;
+use App\Actions\v1\Grade\SaveGradesAction;
+use App\DTOs\v1\Grade\SaveGradesDto;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Grade\SaveGradesRequest;
-use App\Http\Resources\AcademicTermResource;
-use App\Http\Resources\ClassroomResource;
-use App\Http\Resources\EnrollmentResource;
+use App\Http\Requests\API\v1\Grade\SaveGradesRequest;
+use App\Http\Resources\v1\AcademicTermResource;
+use App\Http\Resources\v1\ClassroomResource;
+use App\Http\Resources\v1\EnrollmentResource;
 use App\Models\Enrollment;
 use App\Services\GradeSheet;
 use App\Services\TeachingAccess;
