@@ -1,0 +1,44 @@
+<?php
+
+namespace App\Http\Controllers\API\v1\Enrollment;
+
+use App\Actions\Promotion\RenewEnrollmentsAction;
+use App\DTOs\Promotion\RenewEnrollmentsDto;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Promotion\RenewEnrollmentsRequest;
+use App\Http\Resources\ClassroomResource;
+use App\Http\Resources\EnrollmentResource;
+use App\Models\Classroom;
+use App\Services\PromotionRules;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class PromotionController extends Controller
+{
+    /** Vista previa de una renovación: alumnos de origen, secciones destino compatibles y vacantes. */
+    public function preview(Request $request, PromotionRules $rules): JsonResponse
+    {
+        $data = $request->validate(['source_id' => ['nullable', 'integer', 'exists:classrooms,id'], 'target_id' => ['nullable', 'integer', 'exists:classrooms,id']]);
+        $classrooms = Classroom::with('academicYear')->withCount(['enrollments as occupied' => fn ($query) => $query->where('status', 'active')])
+            ->orderByDesc('academic_year_id')->orderBy('level')->orderBy('grade')->orderBy('section')->get();
+        $source = isset($data['source_id']) ? $classrooms->firstWhere('id', (int) $data['source_id']) : null;
+        $target = isset($data['target_id']) ? $classrooms->firstWhere('id', (int) $data['target_id']) : null;
+        $students = $source ? $source->enrollments()->where('status', 'active')->with('student')->get()->sortBy('student.last_name')->values() : collect();
+        $compatible = $source ? $classrooms->filter(fn (Classroom $room) => $rules->isNext($source, $room))->values() : collect();
+
+        return response()->json(['data' => [
+            'source' => $source ? new ClassroomResource($source) : null,
+            'target' => $target ? new ClassroomResource($target) : null,
+            'students' => EnrollmentResource::collection($students),
+            'compatible_targets' => ClassroomResource::collection($compatible),
+            'available' => $target ? max(0, $target->capacity - $target->occupied) : 0,
+        ]]);
+    }
+
+    public function store(RenewEnrollmentsRequest $request, RenewEnrollmentsAction $action): JsonResponse
+    {
+        $count = $action->execute(RenewEnrollmentsDto::fromRequest($request));
+
+        return response()->json(['message' => $count.' matrículas renovadas correctamente.', 'renewed' => $count], 201);
+    }
+}

@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Http\Controllers\API\v1\Student;
+
+use App\Actions\Student\CreateStudentAction;
+use App\Actions\Student\UpdateStudentAction;
+use App\DTOs\Student\StudentDto;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Student\StudentRequest;
+use App\Http\Resources\StudentResource;
+use App\Models\Student;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+
+class StudentController extends Controller implements HasMiddleware
+{
+    public static function middleware(): array
+    {
+        return self::authorizeResource(Student::class, 'student');
+    }
+
+    public function index(Request $request)
+    {
+        $q = mb_substr((string) $request->query('q', ''), 0, 100);
+        $students = Student::when($q !== '', fn ($query) => $query->where(fn ($query) => $query->where('document', 'like', "%{$q}%")->orWhere('first_name', 'like', "%{$q}%")->orWhere('last_name', 'like', "%{$q}%")))
+            ->when($request->filled('active'), fn ($query) => $query->where('active', $request->boolean('active')))
+            ->orderBy('last_name')->paginate($this->perPage($request, 12))->withQueryString();
+
+        return StudentResource::collection($students);
+    }
+
+    public function show(Student $student): StudentResource
+    {
+        return new StudentResource($student->load(['documents', 'enrollments.academicYear', 'enrollments.classroom']));
+    }
+
+    public function store(StudentRequest $request, CreateStudentAction $action): StudentResource
+    {
+        return new StudentResource($action->execute(StudentDto::fromRequest($request)));
+    }
+
+    public function update(StudentRequest $request, Student $student, UpdateStudentAction $action): StudentResource
+    {
+        return new StudentResource($action->execute($student, StudentDto::fromRequest($request)));
+    }
+}
