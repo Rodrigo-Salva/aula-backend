@@ -1,0 +1,37 @@
+# Sustituir dominio, rutas y socket por los valores del servidor.
+server {
+    listen 80;
+    server_name colegio.example;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    server_name colegio.example;
+    root /var/www/aula/public;
+    index index.php;
+
+    ssl_certificate /etc/letsencrypt/live/colegio.example/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/colegio.example/privkey.pem;
+    client_max_body_size 8m;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+    add_header X-Frame-Options SAMEORIGIN always;
+
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    location = /index.php {
+        include fastcgi_params;
+        fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+        fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+        fastcgi_param HTTPS on;
+        # Los enlaces de recuperación contienen un token: no guardarlos en access.log.
+        access_log off;
+        fastcgi_hide_header X-Powered-By;
+    }
+
+    location ~ \.php$ { return 404; }
+    location ~ /\.(?!well-known).* { deny all; }
+}
