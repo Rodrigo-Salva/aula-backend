@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Year\CreateAcademicYearAction;
+use App\Actions\Year\UpdateAcademicYearAction;
+use App\DTOs\Year\AcademicYearDto;
+use App\Http\Requests\Year\AcademicYearRequest;
 use App\Models\AcademicYear;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 class AcademicYearController extends Controller
 {
@@ -20,10 +20,9 @@ class AcademicYearController extends Controller
         return view('years.form', ['year' => new AcademicYear(['is_open' => true])]);
     }
 
-    public function store(Request $request)
+    public function store(AcademicYearRequest $request, CreateAcademicYearAction $action)
     {
-        $data = $this->validated($request);
-        DB::transaction(fn () => AcademicYear::create($data));
+        $action->execute(AcademicYearDto::fromRequest($request));
 
         return redirect()->route('years.index')->with('success', 'Año escolar creado con cuatro bimestres.');
     }
@@ -33,19 +32,10 @@ class AcademicYearController extends Controller
         return view('years.form', compact('year'));
     }
 
-    public function update(Request $request, AcademicYear $year)
+    public function update(AcademicYearRequest $request, AcademicYear $year, UpdateAcademicYearAction $action)
     {
-        $data = $this->validated($request, $year);
-        if ($year->terms()->where(fn ($q) => $q->whereDate('starts_on', '<', $data['starts_on'])->orWhereDate('ends_on', '>', $data['ends_on']))->exists()) {
-            throw ValidationException::withMessages(['starts_on' => 'Ajusta primero los bimestres para que queden dentro del nuevo calendario.']);
-        }
-        $year->update($data);
+        $action->execute($year, AcademicYearDto::fromRequest($request));
 
         return redirect()->route('years.index')->with('success', 'Año escolar actualizado.');
-    }
-
-    private function validated(Request $request, ?AcademicYear $year = null): array
-    {
-        return $request->validate(['name' => ['required', 'digits:4', Rule::unique('academic_years')->ignore($year)], 'starts_on' => ['required', 'date'], 'ends_on' => ['required', 'date', 'after:starts_on'], 'is_open' => ['required', 'boolean']]);
     }
 }
