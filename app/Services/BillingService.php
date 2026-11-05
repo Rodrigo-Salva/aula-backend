@@ -47,9 +47,9 @@ class BillingService
     public function pay(Charge $charge, array $data, int $userId): Payment
     {
         $amount = self::cents((string) $data['amount']);
-        app(CashClosingService::class)->assertOpen($data['paid_on']);
 
         return DB::transaction(function () use ($charge, $data, $userId, $amount) {
+            app(CashClosingService::class)->assertOpen($data['paid_on']);
             $record = Charge::lockForUpdate()->findOrFail($charge->id);
             $previous = Payment::where('request_id', $data['request_id'])->first();
             if ($previous) {
@@ -71,8 +71,8 @@ class BillingService
 
     public function voidPayment(Payment $payment, string $reason): void
     {
-        app(CashClosingService::class)->assertOpen($payment->paid_on->toDateString());
         DB::transaction(function () use ($payment, $reason) {
+            app(CashClosingService::class)->assertOpen($payment->paid_on->toDateString());
             Charge::lockForUpdate()->findOrFail($payment->charge_id);
             $record = Payment::lockForUpdate()->findOrFail($payment->id);
             if (! $record->voided_at) {

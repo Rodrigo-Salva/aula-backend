@@ -9,14 +9,18 @@ use Illuminate\Validation\ValidationException;
 
 class CashClosingService
 {
-    public function isClosed(string $date): bool
+    /** @param bool $lock bloquea la fila de cierre (dentro de una transacción) para serializar con un cierre simultáneo */
+    public function isClosed(string $date, bool $lock = false): bool
     {
-        return CashClosing::whereDate('closed_on', $date)->get()->contains(fn (CashClosing $closing) => $closing->is_closed);
+        $query = CashClosing::whereDate('closed_on', $date);
+
+        return $query->when($lock, fn ($q) => $q->lockForUpdate())->get()->contains(fn (CashClosing $closing) => $closing->is_closed);
     }
 
-    public function assertOpen(string $date): void
+    /** Debe llamarse dentro de la transacción que modifica pagos de esa fecha. */
+    public function assertOpen(string $date, bool $lock = true): void
     {
-        if ($this->isClosed($date)) {
+        if ($this->isClosed($date, $lock)) {
             throw ValidationException::withMessages(['paid_on' => 'La caja de esa fecha está cerrada. Un administrador debe reabrirla.']);
         }
     }
