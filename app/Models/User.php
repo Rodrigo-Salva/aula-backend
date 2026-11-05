@@ -15,6 +15,8 @@ use Illuminate\Notifications\Notifiable;
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
+    public const ROLES = ['admin', 'secretaria', 'apoderado', 'docente'];
+
     protected $attributes = ['active' => true];
 
     public function sendPasswordResetNotification($token): void
