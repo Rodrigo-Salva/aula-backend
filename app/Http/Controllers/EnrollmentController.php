@@ -8,6 +8,7 @@ use App\Models\Enrollment;
 use App\Models\Student;
 use App\Services\DocumentCompliance;
 use App\Services\EnrollmentService;
+use App\Support\Csv;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -58,13 +59,10 @@ class EnrollmentController extends Controller
     public function export(Request $request)
     {
         return response()->streamDownload(function () use ($request) {
-            $out = fopen('php://output', 'w');
-            fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['Código', 'Documento', 'Alumno', 'Año', 'Nivel', 'Grado', 'Sección', 'Estado', 'Fecha'], ';', '"', '');
+            $out = Csv::open();
+            Csv::header($out, ['Código', 'Documento', 'Alumno', 'Año', 'Nivel', 'Grado', 'Sección', 'Estado', 'Fecha']);
             foreach ($this->query($request)->lazy(200) as $item) {
-                $row = [$item->code, $item->student->document, $item->student->full_name, $item->academicYear->name, $item->classroom->level, $item->classroom->grade, $item->classroom->section, $item->status === 'active' ? 'Activa' : 'Anulada', $item->enrolled_on?->format('d/m/Y')];
-                $row = array_map(fn ($cell) => preg_match('/^[\s]*[=+@-]/u', (string) $cell) ? "'".$cell : $cell, $row);
-                fputcsv($out, $row, ';', '"', '');
+                Csv::row($out, [$item->code, $item->student->document, $item->student->full_name, $item->academicYear->name, $item->classroom->level, $item->classroom->grade, $item->classroom->section, $item->status === 'active' ? 'Activa' : 'Anulada', $item->enrolled_on?->format('d/m/Y')]);
             }
             fclose($out);
         }, 'matriculas-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
