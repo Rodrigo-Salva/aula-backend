@@ -1,5 +1,0 @@
-@extends('layouts.app')
-@section('title', 'Años escolares')
-@section('content')
-<div class="page-heading"><div><p class="eyebrow">ORGANIZACIÓN ACADÉMICA</p><h1>Años escolares</h1><p>Define el calendario, la admisión, los bimestres y los documentos requeridos.</p></div><a class="btn primary" href="{{ route('years.create') }}">＋ Nuevo año</a></div><section class="panel table-wrap"><table><thead><tr><th>Año</th><th>Inicio</th><th>Fin</th><th>Secciones</th><th>Matrículas</th><th></th></tr></thead><tbody>@forelse($years as $year)<tr><td><strong>{{ $year->name }}</strong></td><td>{{ $year->starts_on->format('d/m/Y') }}</td><td>{{ $year->ends_on->format('d/m/Y') }}</td><td>{{ $year->classrooms_count }}</td><td><span class="badge {{ $year->is_open ? 'green-badge' : 'gray-badge' }}">{{ $year->is_open ? 'Abiertas' : 'Cerradas' }}</span></td><td><a class="link" href="{{ route('terms.index', $year) }}">Bimestres y requisitos</a> · <a class="link" href="{{ route('years.edit', $year) }}">Editar</a></td></tr>@empty<tr><td colspan="6" class="empty">Crea el primer año escolar para empezar.</td></tr>@endforelse</tbody></table></section>
-@endsection

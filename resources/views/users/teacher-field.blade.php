@@ -1,2 +1,0 @@
-<label class="field"><span>Ficha del docente (obligatoria para el rol Docente)</span><select name="teacher_id"><option value="">Selecciona un docente</option>@foreach($teachers as $teacher)<option value="{{ $teacher->id }}" @selected(old('teacher_id', $editingTeacherId ?? null) == $teacher->id)>{{ $teacher->name }} · {{ $teacher->document }}</option>@endforeach</select></label>
-<p class="muted">Cada docente puede tener una cuenta. Sus cursos y secciones se asignan en Horarios.</p>

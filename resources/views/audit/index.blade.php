@@ -1,8 +1,0 @@
-@extends('layouts.app')
-@section('title', 'Auditoría')
-@section('content')
-<div class="page-heading"><div><p class="eyebrow">TRAZABILIDAD</p><h1>Historial de cambios</h1><p>Quién cambió cada registro, cuándo lo hizo y qué valores se modificaron.</p></div></div>
-<form class="panel filters"><label class="field inline-field"><span>Tipo de registro</span><select name="type"><option value="">Todos</option>@foreach($types as $type)<option @selected(request('type') === $type)>{{ $type }}</option>@endforeach</select></label><button class="btn">Filtrar</button></form>
-<section class="panel module-section table-wrap"><table><thead><tr><th>Fecha</th><th>Responsable</th><th>Acción</th><th>Registro</th><th>Detalle</th></tr></thead><tbody>@forelse($logs as $log)<tr><td>{{ $log->created_at->format('d/m/Y H:i:s') }}</td><td>{{ $log->user?->name ?? 'Sistema / consola' }}</td><td>{{ ['created'=>'Creación','updated'=>'Actualización','deleted'=>'Eliminación','students_linked'=>'Vínculo de alumnos','courses_linked'=>'Cursos asignados'][$log->action] ?? $log->action }}</td><td>{{ $log->subject_type }} #{{ $log->subject_id }}</td><td><details><summary>Ver cambios</summary><p class="muted">Antes</p><pre class="audit-json">{{ json_encode($log->before, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) }}</pre><p class="muted">Después</p><pre class="audit-json">{{ json_encode($log->after, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) }}</pre></details></td></tr>@empty<tr><td colspan="5" class="empty">Todavía no hay cambios registrados.</td></tr>@endforelse</tbody></table>{{ $logs->links() }}</section>
-@endsection
-
