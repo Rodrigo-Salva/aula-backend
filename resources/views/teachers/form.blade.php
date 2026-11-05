@@ -1,0 +1,7 @@
+@extends('layouts.app')
+@section('title', 'Ficha del docente')
+@section('content')
+<div class="page-heading"><div><a class="back-link" href="{{ route('teachers.index') }}">← Docentes</a><h1>{{ $teacher->exists ? 'Editar docente' : 'Nuevo docente' }}</h1></div></div>
+<form class="panel form-panel" method="post" action="{{ $teacher->exists ? route('teachers.update', $teacher) : route('teachers.store') }}">@csrf @if($teacher->exists) @method('PUT') @endif<div class="form-grid"><x-field name="name" label="Nombres y apellidos" :value="$teacher->name" required maxlength="150"/><x-field name="document" label="Documento" :value="$teacher->document" required maxlength="20"/><x-field name="specialty" label="Especialidad" :value="$teacher->specialty" maxlength="150"/><x-field name="email" label="Correo electrónico" type="email" :value="$teacher->email" maxlength="255"/><x-field name="phone" label="Teléfono" :value="$teacher->phone" maxlength="30"/><label class="field"><span>Estado</span><select name="active"><option value="1" @selected(old('active', (int)$teacher->active) == 1)>Activo</option><option value="0" @selected(old('active', (int)$teacher->active) == 0)>Inactivo</option></select></label></div><p class="muted">La ficha de docente organiza horarios. El registro académico lo realiza el personal autorizado del colegio.</p><div class="form-actions"><a class="btn" href="{{ route('teachers.index') }}">Cancelar</a><button class="btn primary">Guardar docente</button></div></form>
+@endsection
+
