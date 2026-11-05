@@ -1,6 +1,6 @@
 # Aula — Gestión escolar
 
-Aplicación MVC con Laravel 13, PHP 8.3+, MySQL 8 y vistas Blade en español. Incluye matrícula, gestión académica, pagos y portal familiar. Los estilos y scripts se sirven desde `public/`; Node/Vite no es necesario para ejecutar la aplicación.
+API REST (`/api/v1`) con Laravel 13, PHP 8.3+ y MySQL 8 para la gestión escolar: matrícula, gestión académica, pagos y portal familiar. No sirve vistas: la interfaz es una aplicación cliente aparte. La referencia de endpoints está en [docs/API.md](docs/API.md).
 
 ## Ejecutar en este equipo
 
@@ -10,7 +10,7 @@ php artisan school:check
 php artisan serve --host=127.0.0.1 --port=8000
 ```
 
-La conexión local está en `.env`. Abre http://127.0.0.1:8000. Las cuentas de demostración, exclusivas de desarrollo, son:
+La conexión local está en `.env`. La API responde en http://127.0.0.1:8000/api/v1 (comprobación de disponibilidad en `/up`). Las cuentas de demostración, exclusivas de desarrollo, ingresan con `POST /api/v1/auth/login` y son:
 
 | Rol | Correo | Contraseña de demostración |
 | --- | --- | --- |
@@ -18,11 +18,11 @@ La conexión local está en `.env`. Abre http://127.0.0.1:8000. Las cuentas de d
 | Apoderado | familia@aula.local | Familia2026!Demo |
 | Docente | docente@aula.local | Docente2026!Demo |
 
-Los seeders no reemplazan contraseñas ni cuentas existentes. Cambia tu contraseña desde Mi cuenta. Los alumnos iniciales son ficticios y sus documentos comienzan con `DEMO`.
+Los seeders no reemplazan contraseñas ni cuentas existentes. Cambia tu contraseña con `PUT /api/v1/auth/password`. Los alumnos iniciales son ficticios y sus documentos comienzan con `DEMO`.
 
 ## Funcionalidades
 
-- Autenticación, cierre de sesión, cambio y recuperación de contraseña, y límite de intentos.
+- Autenticación con tokens (Laravel Sanctum): inicio y cierre de sesión, cambio y recuperación de contraseña, expiración de tokens y límite de intentos.
 - Usuarios: creación, edición, cambio de rol, desactivación/reactivación y vinculación de apoderados o docentes. No se puede desactivar la propia cuenta ni quitar el último administrador activo.
 - Alumnos: documento único, datos personales y del apoderado, búsqueda, edición e inactivación.
 - Años escolares, niveles inicial/primaria/secundaria, secciones, vacantes y catálogo de cursos.
@@ -50,13 +50,13 @@ Los seeders no reemplazan contraseñas ni cuentas existentes. Cambia tu contrase
 
 Para habilitar un docente: registra su ficha en **Docentes**, asigna sus clases en **Horarios** y crea una cuenta con rol **Docente** vinculada a esa ficha. Cada ficha admite una cuenta. Retirar la clase revoca el acceso a ese curso/sección; inactivar la ficha bloquea el acceso docente. La asistencia es diaria por sección, compartida entre sus docentes. Las libretas completas quedan para administración y familias; el docente consulta las notas de sus cursos.
 
-Al desactivar un usuario se rechaza el inicio de sesión y se bloquean las sesiones en su siguiente solicitud. Los roles se verifican en el servidor. Cambiar un apoderado a otro rol elimina sus vínculos familiares; al volver a apoderado deben asignarse de nuevo. Restablecer una contraseña invalida las sesiones que conservan la contraseña anterior.
+Al desactivar un usuario se rechaza el inicio de sesión y se revocan sus tokens y se rechazan sus siguientes peticiones. Los roles se verifican en el servidor. Cambiar un apoderado a otro rol elimina sus vínculos familiares; al volver a apoderado deben asignarse de nuevo. Restablecer o cambiar la contraseña revoca los demás tokens de la cuenta.
 
 ## Recuperación de contraseña
 
-En el inicio de sesión, selecciona **Olvidé mi contraseña**. El enlace es de un solo uso y vence en 60 minutos. La respuesta no revela si el correo existe. Las cuentas desactivadas no pueden restablecer la contraseña.
+El cliente llama a `POST /api/v1/auth/forgot-password`. El correo contiene un enlace a `FRONTEND_URL/restablecer-contrasena?token=...&email=...`; la pantalla del frontend envía el token y la nueva contraseña a `POST /api/v1/auth/reset-password`. El enlace es de un solo uso y vence en 60 minutos. La respuesta no revela si el correo existe. Las cuentas desactivadas no pueden restablecer la contraseña.
 
-En desarrollo, `MAIL_MAILER=log` escribe el mensaje y su enlace en `storage/logs/laravel.log`; no envía correo real. Usa el enlace local que aparece allí para probar el flujo. No compartas esos logs. `APP_URL` debe coincidir con la dirección desde la que abres la aplicación porque los enlaces usan ese dominio configurado.
+En desarrollo, `MAIL_MAILER=log` escribe el mensaje y su enlace en `storage/logs/laravel.log`; no envía correo real. Usa el enlace local que aparece allí para probar el flujo. No compartas esos logs. `FRONTEND_URL` debe ser el origen de tu aplicación cliente porque los enlaces y CORS usan ese valor.
 
 El envío real queda para cuando se configure el proveedor SMTP. La plantilla está en `deploy/production.env.example`.
 
@@ -89,15 +89,9 @@ php scripts/check-mysql.php
 php artisan school:check
 ```
 
-PHPUnit usa SQLite en memoria. Sus 61 pruebas cubren flujos escolares, permisos, recuperación, sesiones, docentes, períodos publicados, asistencia histórica, documentos requeridos, cierre de caja, promoción, importación y respaldos alterados. `check-mysql.php` prueba matrícula, rechazo de duplicados, anulación y reactivación en la base local dentro de una transacción que revierte los datos temporales; puede dejar saltos en los identificadores.
+PHPUnit usa SQLite en memoria. Sus 63 pruebas cubren flujos escolares, permisos, autenticación por token, recuperación, revocación de tokens, docentes, períodos publicados, asistencia histórica, documentos requeridos, cierre de caja, promoción, importación y respaldos alterados. `check-mysql.php` prueba matrícula, rechazo de duplicados, anulación y reactivación en la base local dentro de una transacción que revierte los datos temporales; puede dejar saltos en los identificadores.
 
-Con la aplicación servida en el puerto 8000 y las cuentas de demostración disponibles:
-
-```powershell
-node scripts/browser-smoke.mjs
-```
-
-Esta revisión usa Node con WebSocket global y Microsoft Edge en Windows. Comprueba administrador, familia, docente, recuperación, caja, promoción, importación y vista móvil. Las capturas se guardan en `storage/app/private/qa`, excluidas de Git.
+Con la API servida en el puerto 8000 puedes probarla con cualquier cliente HTTP (cabecera `Authorization: Bearer <token>`). No hay recorrido de navegador porque no hay interfaz en este proyecto.
 
 ## Respaldos y restauración
 
@@ -126,11 +120,11 @@ Restaura únicamente respaldos propios de confianza: un dump SQL es código ejec
 
 La aplicación está preparada para un servidor PHP/MySQL; dominio, alojamiento y envío de correo real se configuran después.
 
-1. Usar `deploy/production.env.example` como referencia, crear una base vacía y una cuenta MySQL propia, completar SMTP y configurar HTTPS.
+1. Usar `deploy/production.env.example` como referencia, crear una base vacía y una cuenta MySQL propia, completar SMTP, `FRONTEND_URL` (origen HTTPS del frontend, usado por CORS y por los correos) y configurar HTTPS.
 2. Instalar dependencias con `composer install --no-dev --optimize-autoloader` y generar una clave con `php artisan key:generate` solo para una instalación nueva.
 3. Ejecutar `php artisan migrate --force` sin datos demo y crear el primer administrador con `php artisan school:admin admin@tu-colegio.example "Administrador"`. La contraseña se pide oculta.
 4. Configurar el servidor con raíz en `public/`; `deploy/nginx.conf.example` es una plantilla que requiere adaptar dominio, certificado, rutas y socket PHP-FPM. Dar escritura al proceso web únicamente donde la aplicación lo necesita: `storage/` y `bootstrap/cache/`. Ajustar PHP `upload_max_filesize` a 5M o más y `post_max_size` a 8M o más.
-5. Ejecutar `php artisan config:cache`, `php artisan route:cache`, `php artisan view:cache` y `php artisan school:check --production`.
+5. Ejecutar `php artisan config:cache`, `php artisan route:cache` y `php artisan school:check --production`.
 6. Probar acceso, recuperación por correo, subida/descarga privada y una restauración antes de habilitar uso real. Configurar respaldos externos y revisar `/up` como comprobación de disponibilidad.
 
 `school:check --production` valida configuración, no certifica entrega de correo ni el certificado HTTPS. No publicar `.env`, copias SQL ni `storage/`. Los recibos son constancias internas: no hay integración tributaria ni cobros mediante una pasarela de pago.
@@ -146,12 +140,12 @@ La aplicación está preparada para un servidor PHP/MySQL; dominio, alojamiento 
 - `app/Support`, `app/Exports`: utilidades sin dominio (`Csv` seguro ante fórmulas, `Money`) y plantillas de exportación.
 - `app/Models`: relaciones y atributos calculados.
 - `app/Console/Commands`: comprobación, respaldo, restauración y creación inicial de administrador.
-- `resources/views`, `public/css`, `public/js`: interfaz sin CDN.
+- `app/Http/Controllers/API/v1`, `app/Http/Resources`, `routes/api.php`: endpoints versionados y su formato de respuesta JSON.
 - `database/migrations`, `database/seeders`: esquema y demostración local.
 - `tests`, `scripts`: pruebas automatizadas y comprobaciones locales.
 - `deploy`: plantillas para configurar la publicación posteriormente.
 
-La matrícula bloquea alumno, aula y año dentro de una transacción y usa una restricción única por alumno/año. Las anulaciones conservan historial y liberan vacantes. Las constancias reflejan datos actuales, no una copia histórica inmutable. La auditoría es interna a la aplicación; no es un registro externo inmutable. Los PDF se obtienen mediante la impresión del navegador.
+La matrícula bloquea alumno, aula y año dentro de una transacción y usa una restricción única por alumno/año. Las anulaciones conservan historial y liberan vacantes. Las constancias reflejan datos actuales, no una copia histórica inmutable. La auditoría es interna a la aplicación; no es un registro externo inmutable. Las constancias y libretas se entregan como JSON; generar el PDF corresponde al cliente.
 
 ## Control de versiones
 
