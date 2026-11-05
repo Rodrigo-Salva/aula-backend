@@ -1,46 +1,38 @@
 <?php
 
-namespace App\Services;
+namespace App\Actions\Classroom;
 
+use App\DTOs\Classroom\ClassroomDto;
 use App\Models\Classroom;
 use App\Models\EnrollmentTransfer;
+use App\Services\Audit;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
-class ClassroomService
+/** Edita una sección sin romper su historial de matrículas, traslados y horarios. */
+class UpdateClassroomAction
 {
     /** Campos que no pueden cambiar cuando la sección ya tiene historial. */
     private const IDENTITY = ['academic_year_id', 'level', 'grade', 'section'];
 
-    public function create(array $data): Classroom
+    public function execute(Classroom $classroom, ClassroomDto $dto): void
     {
-        return DB::transaction(function () use ($data) {
-            $classroom = Classroom::create(collect($data)->except('courses')->all());
-            $classroom->courses()->sync($data['courses'] ?? []);
-            Audit::record('courses_linked', $classroom, [], ['course_ids' => $data['courses'] ?? []]);
-
-            return $classroom;
-        });
-    }
-
-    public function update(Classroom $classroom, array $data): void
-    {
-        DB::transaction(function () use ($classroom, $data) {
+        DB::transaction(function () use ($classroom, $dto) {
             $record = Classroom::lockForUpdate()->findOrFail($classroom->id);
-            if ($record->enrollments()->where('status', 'active')->count() > $data['capacity']) {
+            if ($record->enrollments()->where('status', 'active')->count() > $dto->capacity) {
                 throw ValidationException::withMessages(['capacity' => 'La capacidad no puede ser menor que las matrículas activas.']);
             }
-            $this->assertIdentityUnchanged($record, $data);
-            $newCourses = $data['courses'] ?? [];
+            $attributes = $dto->attributes();
+            $this->assertIdentityUnchanged($record, $attributes);
             $before = $record->courses()->pluck('courses.id')->all();
-            $removed = array_diff($before, $newCourses);
+            $removed = array_diff($before, $dto->courseIds);
             if ($record->lessons()->whereIn('course_id', $removed)->exists()) {
                 throw ValidationException::withMessages(['courses' => 'Retira primero las clases del horario de los cursos que deseas desasignar.']);
             }
-            $record->update(collect($data)->except('courses')->all());
-            $record->courses()->sync($newCourses);
-            if ($removed || array_diff($newCourses, $before)) {
-                Audit::record('courses_linked', $record, ['course_ids' => $before], ['course_ids' => $newCourses]);
+            $record->update($attributes);
+            $record->courses()->sync($dto->courseIds);
+            if ($removed || array_diff($dto->courseIds, $before)) {
+                Audit::record('courses_linked', $record, ['course_ids' => $before], ['course_ids' => $dto->courseIds]);
             }
         }, 3);
     }
@@ -52,13 +44,13 @@ class ClassroomService
             || $classroom->lessons()->exists();
     }
 
-    private function assertIdentityUnchanged(Classroom $record, array $data): void
+    private function assertIdentityUnchanged(Classroom $record, array $attributes): void
     {
         if (! $this->hasHistory($record)) {
             return;
         }
         foreach (self::IDENTITY as $key) {
-            if ((string) $record->$key !== (string) $data[$key]) {
+            if ((string) $record->$key !== (string) $attributes[$key]) {
                 throw ValidationException::withMessages([$key => 'La sección tiene historial de matrículas. Conserva su año, nivel, grado y nombre.']);
             }
         }

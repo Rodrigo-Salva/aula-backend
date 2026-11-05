@@ -2,17 +2,17 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\ClassroomRequest;
+use App\Actions\Classroom\CreateClassroomAction;
+use App\Actions\Classroom\UpdateClassroomAction;
+use App\DTOs\Classroom\ClassroomDto;
+use App\Http\Requests\Classroom\ClassroomRequest;
 use App\Models\AcademicYear;
 use App\Models\Classroom;
 use App\Models\Course;
-use App\Services\ClassroomService;
 use Illuminate\Http\Request;
 
 class ClassroomController extends Controller
 {
-    public function __construct(private ClassroomService $classrooms) {}
-
     public function index(Request $request)
     {
         $classrooms = Classroom::with(['academicYear', 'courses'])->withCount(['enrollments as occupied' => fn ($q) => $q->where('status', 'active')])->when($request->filled('year'), fn ($q) => $q->where('academic_year_id', $request->query('year')))->orderByDesc('academic_year_id')->orderBy('level')->orderBy('grade')->orderBy('section')->paginate(12)->withQueryString();
@@ -30,16 +30,16 @@ class ClassroomController extends Controller
         return $this->form($classroom->load('courses'));
     }
 
-    public function store(ClassroomRequest $request)
+    public function store(ClassroomRequest $request, CreateClassroomAction $action)
     {
-        $this->classrooms->create($request->validated());
+        $action->execute(ClassroomDto::fromRequest($request));
 
         return redirect()->route('classrooms.index')->with('success', 'Sección creada.');
     }
 
-    public function update(ClassroomRequest $request, Classroom $classroom)
+    public function update(ClassroomRequest $request, Classroom $classroom, UpdateClassroomAction $action)
     {
-        $this->classrooms->update($classroom, $request->validated());
+        $action->execute($classroom, ClassroomDto::fromRequest($request));
 
         return redirect()->route('classrooms.index')->with('success', 'Sección actualizada.');
     }

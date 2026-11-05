@@ -2,11 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\StoreLessonRequest;
+use App\Actions\Lesson\ScheduleLessonAction;
+use App\DTOs\Lesson\ScheduleLessonDto;
+use App\Http\Requests\Lesson\ScheduleLessonRequest;
 use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\Teacher;
-use App\Services\LessonScheduler;
 use App\Services\TeachingAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,9 +21,9 @@ class LessonController extends Controller
         return view('lessons.index', ['lessons' => $lessons, 'classrooms' => TeachingAccess::classrooms($request->user())->orderByDesc('academic_year_id')->get(), 'teachers' => Teacher::where('active', true)->orderBy('name')->get(), 'courses' => Course::orderBy('name')->get()]);
     }
 
-    public function store(StoreLessonRequest $request, LessonScheduler $scheduler)
+    public function store(ScheduleLessonRequest $request, ScheduleLessonAction $action)
     {
-        $scheduler->schedule($request->validated());
+        $action->execute(ScheduleLessonDto::fromRequest($request));
 
         return back()->with('success', 'Clase agregada al horario.');
     }
