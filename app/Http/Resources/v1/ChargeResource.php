@@ -2,19 +2,31 @@
 
 namespace App\Http\Resources\v1;
 
-class ChargeResource extends ModelResource
-{
-    protected array $relations = [
-        'enrollment' => EnrollmentResource::class,
-        'payments' => PaymentResource::class,
-    ];
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
 
-    protected function extra(): array
+class ChargeResource extends JsonResource
+{
+    /**
+     * Transform the resource into an array.
+     *
+     * @return array<string, mixed>
+     */
+    public function toArray(Request $request): array
     {
         return [
-            'paid_cents' => $this->resource->paid_cents,
-            'balance_cents' => $this->resource->balance_cents,
-            'status_label' => $this->resource->status_label,
+            'id' => $this->id,
+            'enrollment_id' => $this->enrollment_id,
+            'concept' => $this->concept,
+            'due_on' => $this->due_on?->format('Y-m-d'),
+            'amount_cents' => $this->amount_cents,
+            'paid_cents' => $this->paid_cents,
+            'balance_cents' => $this->balance_cents,
+            'status_label' => $this->status_label,
+            'cancelled_at' => $this->cancelled_at,
+            'cancellation_reason' => $this->cancellation_reason,
+            'enrollment' => new EnrollmentResource($this->whenLoaded('enrollment')),
+            'payments' => PaymentResource::collection($this->whenLoaded('payments')),
         ];
     }
 }

@@ -1,61 +1,100 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API\v1\Helpers;
 
+use App\Exceptions\ApiResponse\InvalidStatusCode;
 use Illuminate\Http\JsonResponse;
 
-/**
- * Constructor de respuestas JSON para mensajes y datos simples.
- *
- *   ApiResponse::createResponse()->withStatusCode(201)->withMessage('Listo.')->withData(['id' => 1])->build();
- *
- * Los recursos y listas se devuelven con los Resources de `Http/Resources/v1`; esta clase es para
- * respuestas que solo llevan un mensaje y, opcionalmente, algunos datos.
- */
-class ApiResponse
+final class ApiResponse
 {
-    private int $statusCode = 200;
+    private array $errors = [];
 
-    private ?string $message = null;
+    private $data;
 
-    private mixed $data = null;
+    private string $message = '';
 
-    public static function createResponse(): self
+    private int $status_code = 200;
+
+    protected function __construct($message = '', $status_code = 200)
+    {
+        $this
+            ->withMessage($message)
+            ->withStatusCode($status_code);
+    }
+
+    public static function createResponse()
     {
         return new self;
     }
 
-    public function withStatusCode(int $statusCode): self
+    public function build(): JsonResponse
     {
-        $this->statusCode = $statusCode;
+        if (! $this->isValid()) {
+            $this->message = 'Error';
+        }
 
-        return $this;
+        return $this->buildResponse();
     }
 
-    public function withMessage(string $message): self
+    private function isValid(): bool
     {
-        $this->message = $message;
+        if (empty($this->data) && empty($this->errors) && empty($this->message)) {
+            return false;
+        }
 
-        return $this;
+        if (! empty($this->data) && ! empty($this->errors)) {
+            return false;
+        }
+
+        return true;
     }
 
-    public function withData(mixed $data): self
+    public function withData($data = null): self
     {
         $this->data = $data;
 
         return $this;
     }
 
-    public function build(): JsonResponse
+    public function withErrors($errors = []): self
     {
-        $body = [];
-        if ($this->message !== null) {
-            $body['message'] = $this->message;
+        $this->errors = $errors;
+
+        return $this;
+    }
+
+    public function withMessage(string $message = ''): self
+    {
+        $this->message = $message;
+
+        return $this;
+    }
+
+    public function withStatusCode(int $status_code = 200): self
+    {
+        if (! is_int($status_code)) {
+            throw new InvalidStatusCode('Status code must be an integer');
         }
-        if ($this->data !== null) {
-            $body['data'] = $this->data;
+        $this->status_code = $status_code;
+
+        return $this;
+    }
+
+    private function buildResponse(): JsonResponse
+    {
+        $response = [];
+        $response['message'] = $this->message;
+
+        if (! empty($this->data)) {
+            $response['data'] = $this->data;
         }
 
-        return response()->json($body, $this->statusCode);
+        if (! empty($this->errors)) {
+            $response['errors'] = $this->errors;
+        }
+
+        return response()->json($response, $this->status_code);
     }
 }

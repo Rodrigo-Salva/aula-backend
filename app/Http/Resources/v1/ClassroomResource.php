@@ -2,18 +2,31 @@
 
 namespace App\Http\Resources\v1;
 
-class ClassroomResource extends ModelResource
-{
-    protected array $relations = [
-        'academicYear' => AcademicYearResource::class,
-        'courses' => CourseResource::class,
-        'lessons' => LessonResource::class,
-    ];
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
 
-    protected function extra(): array
+class ClassroomResource extends JsonResource
+{
+    /**
+     * Transform the resource into an array.
+     *
+     * @return array<string, mixed>
+     */
+    public function toArray(Request $request): array
     {
         return [
-            'label' => $this->resource->label,
+            'id' => $this->id,
+            'academic_year_id' => $this->academic_year_id,
+            'level' => $this->level,
+            'grade' => $this->grade,
+            'section' => $this->section,
+            'capacity' => $this->capacity,
+            'tutor' => $this->tutor,
+            'label' => $this->label,
+            'occupied' => $this->whenHas('occupied'),
+            'academic_year' => new AcademicYearResource($this->whenLoaded('academicYear')),
+            'courses' => CourseResource::collection($this->whenLoaded('courses')),
+            'lessons' => LessonResource::collection($this->whenLoaded('lessons')),
         ];
     }
 }

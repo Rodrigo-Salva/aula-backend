@@ -2,17 +2,28 @@
 
 namespace App\Http\Resources\v1;
 
-class UserResource extends ModelResource
-{
-    protected array $relations = [
-        'students' => StudentResource::class,
-        'teacher' => TeacherResource::class,
-    ];
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
 
-    protected function extra(): array
+class UserResource extends JsonResource
+{
+    /**
+     * Transform the resource into an array.
+     *
+     * @return array<string, mixed>
+     */
+    public function toArray(Request $request): array
     {
         return [
-            'role_label' => $this->resource->role_label,
+            'id' => $this->id,
+            'name' => $this->name,
+            'email' => $this->email,
+            'role' => $this->role,
+            'role_label' => $this->role_label,
+            'active' => $this->active,
+            'teacher_id' => $this->teacher_id,
+            'students' => StudentResource::collection($this->whenLoaded('students')),
+            'teacher' => new TeacherResource($this->whenLoaded('teacher')),
         ];
     }
 }
