@@ -2,7 +2,12 @@
 
 namespace Database\Seeders;
 
+use App\Models\AcademicYear;
+use App\Models\Classroom;
+use App\Models\Course;
+use App\Models\Student;
 use App\Models\User;
+use App\Services\EnrollmentService;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -19,19 +24,19 @@ class DatabaseSeeder extends Seeder
             throw new \RuntimeException('Los datos de demostración solo se permiten en local o testing.');
         }
         $admin = User::firstOrCreate(['email' => 'admin@aula.local'], ['name' => 'Administrador', 'password' => 'Aula2026!Demo', 'role' => 'admin']);
-        $year = \App\Models\AcademicYear::firstOrCreate(['name' => '2026'], ['starts_on' => '2026-03-09', 'ends_on' => '2026-12-18', 'is_open' => true]);
-        $courses = collect(['Matemática', 'Comunicación', 'Ciencia y Tecnología', 'Personal Social', 'Educación Física', 'Arte y Cultura', 'Inglés'])->map(fn ($name) => \App\Models\Course::firstOrCreate(['name' => $name]));
+        $year = AcademicYear::firstOrCreate(['name' => '2026'], ['starts_on' => '2026-03-09', 'ends_on' => '2026-12-18', 'is_open' => true]);
+        $courses = collect(['Matemática', 'Comunicación', 'Ciencia y Tecnología', 'Personal Social', 'Educación Física', 'Arte y Cultura', 'Inglés'])->map(fn ($name) => Course::firstOrCreate(['name' => $name]));
         $rooms = collect();
         foreach ([1, 2, 3, 4, 5, 6] as $grade) {
-            $room = \App\Models\Classroom::firstOrCreate(['academic_year_id' => $year->id, 'level' => 'Primaria', 'grade' => $grade, 'section' => 'A'], ['capacity' => 30, 'tutor' => 'Docente de demostración']);
+            $room = Classroom::firstOrCreate(['academic_year_id' => $year->id, 'level' => 'Primaria', 'grade' => $grade, 'section' => 'A'], ['capacity' => 30, 'tutor' => 'Docente de demostración']);
             $room->courses()->syncWithoutDetaching($courses->pluck('id'));
             $rooms->push($room);
         }
         $names = [['Lucía', 'Flores Rojas'], ['Mateo', 'García Torres'], ['Valentina', 'Mendoza Ruiz'], ['Santiago', 'Quispe Vega'], ['Camila', 'Ramos Díaz'], ['Sebastián', 'Vargas León'], ['Sofía', 'Castro Pérez'], ['Diego', 'Salazar Luna']];
         foreach ($names as $index => [$first, $last]) {
-            $student = \App\Models\Student::firstOrCreate(['document' => 'DEMO'.str_pad((string) ($index + 1), 4, '0', STR_PAD_LEFT)], ['first_name' => $first, 'last_name' => $last, 'birth_date' => '2016-05-12', 'guardian_name' => 'Apoderado de '.$first, 'guardian_phone' => '000000000', 'active' => true, 'address' => 'Datos ficticios de demostración']);
+            $student = Student::firstOrCreate(['document' => 'DEMO'.str_pad((string) ($index + 1), 4, '0', STR_PAD_LEFT)], ['first_name' => $first, 'last_name' => $last, 'birth_date' => '2016-05-12', 'guardian_name' => 'Apoderado de '.$first, 'guardian_phone' => '000000000', 'active' => true, 'address' => 'Datos ficticios de demostración']);
             if ($index < 6 && ! $student->enrollments()->where('academic_year_id', $year->id)->exists()) {
-                app(\App\Services\EnrollmentService::class)->enroll(['student_id' => $student->id, 'classroom_id' => $rooms[$index]->id, 'notes' => 'Registro ficticio de demostración.'], $admin->id);
+                app(EnrollmentService::class)->enroll(['student_id' => $student->id, 'classroom_id' => $rooms[$index]->id, 'notes' => 'Registro ficticio de demostración.'], $admin->id);
             }
         }
         $this->call(ExpansionSeeder::class);

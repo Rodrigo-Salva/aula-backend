@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Notifications\ResetPasswordNotification;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -18,12 +19,24 @@ class User extends Authenticatable
 
     public function sendPasswordResetNotification($token): void
     {
-        $this->notify(new \App\Notifications\ResetPasswordNotification($token));
+        $this->notify(new ResetPasswordNotification($token));
     }
 
-    public function students() { return $this->belongsToMany(Student::class, 'guardian_student'); }
-    public function teacher() { return $this->belongsTo(Teacher::class); }
-    public function getRoleLabelAttribute(): string { return ['admin' => 'Administrador', 'secretaria' => 'Secretaría', 'apoderado' => 'Apoderado', 'docente' => 'Docente'][$this->role] ?? 'Usuario'; }
+    public function students()
+    {
+        return $this->belongsToMany(Student::class, 'guardian_student');
+    }
+
+    public function teacher()
+    {
+        return $this->belongsTo(Teacher::class);
+    }
+
+    public function getRoleLabelAttribute(): string
+    {
+        return ['admin' => 'Administrador', 'secretaria' => 'Secretaría', 'apoderado' => 'Apoderado', 'docente' => 'Docente'][$this->role] ?? 'Usuario';
+    }
+
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 

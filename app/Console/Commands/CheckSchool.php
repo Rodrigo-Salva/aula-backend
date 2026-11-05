@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 class CheckSchool extends Command
 {
     protected $signature = 'school:check {--production : Comprobar también requisitos de publicación}';
+
     protected $description = 'Comprueba base de datos, migraciones, almacenamiento y configuración sin mostrar secretos';
 
     public function handle(): int
@@ -33,7 +34,10 @@ class CheckSchool extends Command
             $checks['Correo de salida configurado'] = ! in_array(config('mail.default'), ['log', 'array'], true) && filled(config('mail.from.address'));
             $checks['Cuenta de base distinta de root'] = config('database.connections.'.config('database.default').'.username') !== 'root';
         }
-        foreach ($checks as $label => $ok) $this->line(($ok ? 'OK   ' : 'FALTA ').$label);
+        foreach ($checks as $label => $ok) {
+            $this->line(($ok ? 'OK   ' : 'FALTA ').$label);
+        }
+
         return in_array(false, $checks, true) ? self::FAILURE : self::SUCCESS;
     }
 }

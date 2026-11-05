@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
-use App\Models\{Classroom, Lesson, User};
+use App\Models\Classroom;
+use App\Models\Lesson;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 
 class TeachingAccess
@@ -14,7 +16,9 @@ class TeachingAccess
 
     public static function authorize(User $user, int $classroomId, ?int $courseId = null): void
     {
-        if (in_array($user->role, ['admin', 'secretaria'], true)) return;
+        if (in_array($user->role, ['admin', 'secretaria'], true)) {
+            return;
+        }
         abort_unless($user->active && $user->role === 'docente' && $user->teacher?->active && self::lessons($user, $classroomId)->when($courseId !== null, fn ($q) => $q->where('course_id', $courseId))->exists(), 403);
     }
 

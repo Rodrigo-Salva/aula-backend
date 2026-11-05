@@ -1,4 +1,5 @@
 <?php
+
 return [
     'array' => 'El campo :attribute debe ser una lista.', 'string' => 'El campo :attribute debe ser texto.',
     'file' => 'Selecciona un archivo válido.', 'image' => 'Selecciona una imagen válida.', 'mimes' => 'El archivo debe ser de tipo :values.',

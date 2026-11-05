@@ -11,7 +11,10 @@ use Illuminate\Validation\Rules\Password as PasswordRule;
 
 class PasswordResetController extends Controller
 {
-    public function request() { return view('auth.forgot-password'); }
+    public function request()
+    {
+        return view('auth.forgot-password');
+    }
 
     public function email(Request $request)
     {

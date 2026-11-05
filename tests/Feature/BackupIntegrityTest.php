@@ -16,6 +16,7 @@ class BackupIntegrityTest extends TestCase
         $disk->put('backup/database.sql', 'SELECT 1;');
         $disk->put('backup/uploads/student-documents/1/example.pdf', 'test attachment');
         $disk->put('backup/manifest.json', json_encode(['version' => 1, 'sql_sha256' => hash('sha256', 'SELECT 1;'), 'tables' => ['students' => 1], 'files' => ['student-documents/1/example.pdf' => hash('sha256', 'test attachment')]]));
+
         return $disk->path('backup');
     }
 
