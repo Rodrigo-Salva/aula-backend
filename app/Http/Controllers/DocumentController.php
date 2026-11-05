@@ -2,14 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Document\ReviewDocumentAction;
+use App\Actions\Document\UploadDocumentAction;
+use App\DTOs\Document\ReviewDocumentDto;
+use App\DTOs\Document\UploadDocumentDto;
+use App\Http\Requests\Document\ReviewDocumentRequest;
+use App\Http\Requests\Document\UploadDocumentRequest;
 use App\Models\Student;
 use App\Models\StudentDocument;
-use App\Services\DocumentCompliance;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
 
 class DocumentController extends Controller
 {
@@ -21,19 +23,9 @@ class DocumentController extends Controller
         return view('documents.index', compact('student'));
     }
 
-    public function store(Request $request, Student $student)
+    public function store(UploadDocumentRequest $request, Student $student, UploadDocumentAction $action)
     {
-        Gate::authorize('view', $student);
-        $data = $request->validate(['kind' => ['required', Rule::in(array_keys(StudentDocument::KINDS))], 'file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120']]);
-        $file = $request->file('file');
-        $path = $file->store('student-documents/'.$student->id, 'local');
-        abort_unless($path, 500, 'No se pudo guardar el documento.');
-        try {
-            DB::transaction(fn () => StudentDocument::create(['student_id' => $student->id, 'user_id' => $request->user()->id, 'kind' => $data['kind'], 'original_name' => mb_substr(basename($file->getClientOriginalName()), 0, 255), 'path' => $path, 'mime' => $file->getMimeType(), 'status' => 'pending']));
-        } catch (\Throwable $e) {
-            Storage::disk('local')->delete($path);
-            throw $e;
-        }
+        $action->execute($student, UploadDocumentDto::fromRequest($request));
 
         return back()->with('success', 'Documento recibido. Está pendiente de revisión.');
     }
@@ -46,13 +38,9 @@ class DocumentController extends Controller
         return Storage::disk('local')->download($document->path, $document->original_name, ['X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store']);
     }
 
-    public function review(Request $request, StudentDocument $document)
+    public function review(ReviewDocumentRequest $request, StudentDocument $document, ReviewDocumentAction $action)
     {
-        $data = $request->validate(['status' => ['required', Rule::in(['approved', 'rejected'])], 'review_note' => ['required_if:status,rejected', 'nullable', 'string', 'max:500']]);
-        DB::transaction(function () use ($document, $data, $request) {
-            $document->update($data + ['reviewed_by' => $request->user()->id, 'reviewed_at' => now()]);
-            app(DocumentCompliance::class)->syncStudent($document->student);
-        });
+        $action->execute($document, ReviewDocumentDto::fromRequest($request));
 
         return back()->with('success', 'Revisión guardada.');
     }
