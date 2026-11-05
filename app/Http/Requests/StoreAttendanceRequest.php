@@ -1,0 +1,27 @@
+<?php
+
+namespace App\Http\Requests;
+
+use App\Models\Attendance;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class StoreAttendanceRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return $this->user()->can('academic');
+    }
+
+    public function rules(): array
+    {
+        return [
+            'classroom_id' => ['required', 'integer', 'exists:classrooms,id'],
+            'on_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'rows' => ['required', 'array', 'max:100'],
+            'rows.*.status' => ['required', Rule::in(array_keys(Attendance::STATUSES))],
+            'rows.*.note' => ['nullable', 'string', 'max:500'],
+            'rows.*.correction_reason' => ['nullable', 'string', 'max:500'],
+        ];
+    }
+}
