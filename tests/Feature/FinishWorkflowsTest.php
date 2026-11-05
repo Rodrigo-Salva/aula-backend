@@ -135,9 +135,9 @@ class FinishWorkflowsTest extends TestCase
 
     public function test_csv_import_accepts_excel_windows_1252_encoding(): void
     {
-        $utf8 = "documento;nombres;apellidos;fecha_nacimiento;apoderado;telefono;email;direccion
+        $utf8 = 'documento;nombres;apellidos;fecha_nacimiento;apoderado;telefono;email;direccion
 84000001;Íñigo;Muñoz Peña;2015-04-01;José Peña;999111222;;Lima
-";
+';
         $ansi = mb_convert_encoding($utf8, 'Windows-1252', 'UTF-8');
         $this->post('/students-import', ['file' => UploadedFile::fake()->createWithContent('excel.csv', $ansi)])->assertSessionHasNoErrors();
         $this->assertDatabaseHas('students', ['document' => '84000001', 'first_name' => 'Íñigo', 'last_name' => 'Muñoz Peña']);
