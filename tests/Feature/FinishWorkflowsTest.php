@@ -49,7 +49,7 @@ class FinishWorkflowsTest extends TestCase
         $this->room = Classroom::create(['academic_year_id' => $this->year->id, 'level' => 'Primaria', 'grade' => 1, 'section' => 'A', 'capacity' => 5]);
         $this->student = $this->student('81000001');
         $this->enrollment = app(EnrollStudentAction::class)->execute(EnrollStudentDto::fromArray(['student_id' => $this->student->id, 'classroom_id' => $this->room->id, 'enrolled_on' => '2026-03-15'], $this->admin->id));
-        $this->actingAs($this->admin);
+        $this->asUser($this->admin);
     }
 
     public function test_year_has_terms_and_family_only_sees_published_grades(): void
@@ -60,12 +60,15 @@ class FinishWorkflowsTest extends TestCase
         Grade::create(['enrollment_id' => $this->enrollment->id, 'course_id' => $course->id, 'term' => 1, 'mark' => 'A', 'user_id' => $this->admin->id]);
         Grade::create(['enrollment_id' => $this->enrollment->id, 'course_id' => $course->id, 'term' => 2, 'mark' => 'B', 'user_id' => $this->admin->id]);
         $term = $this->year->terms()->where('number', 1)->firstOrFail();
-        $this->put("/terms/{$term->id}/status", ['status' => 'published'])->assertSessionHasErrors('status');
-        $this->put("/terms/{$term->id}/status", ['status' => 'closed'])->assertSessionHasNoErrors();
-        $this->put("/terms/{$term->id}/status", ['status' => 'published'])->assertSessionHasNoErrors();
+        $this->putJson("/api/v1/terms/{$term->id}/status", ['status' => 'published'])->assertJsonValidationErrors('status');
+        $this->putJson("/api/v1/terms/{$term->id}/status", ['status' => 'closed'])->assertSuccessful();
+        $this->putJson("/api/v1/terms/{$term->id}/status", ['status' => 'published'])->assertSuccessful();
         $family = User::factory()->create(['role' => 'apoderado']);
         $family->students()->attach($this->student);
-        $this->actingAs($family)->get("/enrollments/{$this->enrollment->id}/report")->assertOk()->assertSee('>A<', false)->assertDontSee('>B<', false);
+        $this->asUser($family)->getJson("/api/v1/enrollments/{$this->enrollment->id}/report-card")->assertOk();
+        $card = $this->getJson("/api/v1/enrollments/{$this->enrollment->id}/report-card");
+        $this->assertSame([1], collect($card->json('data.visible_terms'))->pluck('number')->all());
+        $this->assertSame(['A'], collect($card->json('data.enrollment.grades'))->pluck('mark')->all());
     }
 
     public function test_attendance_respects_effective_enrollment_and_transfer_history(): void
@@ -73,13 +76,13 @@ class FinishWorkflowsTest extends TestCase
         $target = Classroom::create(['academic_year_id' => $this->year->id, 'level' => 'Primaria', 'grade' => 1, 'section' => 'B', 'capacity' => 5]);
         EnrollmentTransfer::create(['enrollment_id' => $this->enrollment->id, 'from_classroom_id' => $this->room->id, 'to_classroom_id' => $target->id, 'user_id' => $this->admin->id, 'reason' => 'Cambio', 'occurred_on' => '2026-08-01']);
         $this->enrollment->update(['classroom_id' => $target->id]);
-        $this->get("/attendance?classroom_id={$this->room->id}&on_date=2026-03-01")->assertOk()->assertDontSee($this->student->document);
-        $this->get("/attendance?classroom_id={$this->room->id}&on_date=2026-07-31")->assertOk()->assertSee($this->student->document);
-        $this->get("/attendance?classroom_id={$target->id}&on_date=2026-08-01")->assertOk()->assertSee($this->student->document);
+        $this->assertNotContains($this->student->document, $this->listed("/api/v1/attendance?classroom_id={$this->room->id}&on_date=2026-03-01"));
+        $this->assertContains($this->student->document, $this->listed("/api/v1/attendance?classroom_id={$this->room->id}&on_date=2026-07-31"));
+        $this->assertContains($this->student->document, $this->listed("/api/v1/attendance?classroom_id={$target->id}&on_date=2026-08-01"));
         $data = ['classroom_id' => $this->room->id, 'on_date' => '2026-07-31', 'rows' => [$this->enrollment->id => ['status' => 'present']]];
-        $this->post('/attendance', $data)->assertSessionHasNoErrors();
+        $this->postJson('/api/v1/attendance', $data)->assertSuccessful();
         $data['rows'][$this->enrollment->id] = ['status' => 'late', 'correction_reason' => 'Rectificación del docente'];
-        $this->post('/attendance', $data)->assertSessionHasNoErrors();
+        $this->postJson('/api/v1/attendance', $data)->assertSuccessful();
         $this->assertDatabaseHas('attendances', ['enrollment_id' => $this->enrollment->id, 'classroom_id' => $this->room->id, 'status' => 'late', 'correction_reason' => 'Rectificación del docente']);
     }
 
@@ -107,12 +110,12 @@ class FinishWorkflowsTest extends TestCase
         $charge = Charge::create(['enrollment_id' => $this->enrollment->id, 'concept' => 'Pensión', 'due_on' => '2026-11-10', 'amount_cents' => 10000]);
         $data = ['amount' => '30.00', 'paid_on' => '2026-11-04', 'method' => 'Efectivo', 'request_id' => (string) Str::uuid()];
         $payment = app(RegisterPaymentAction::class)->execute($charge, RegisterPaymentDto::fromArray($data, $this->admin->id));
-        $this->post('/cash-closing', ['closed_on' => '2026-11-04'])->assertSessionHasNoErrors();
-        $this->post("/charges/{$charge->id}/payments", array_merge($data, ['request_id' => (string) Str::uuid()]))->assertSessionHasErrors('paid_on');
-        $this->patch("/payments/{$payment->id}/void", ['reason' => 'Error'])->assertSessionHasErrors('paid_on');
+        $this->postJson('/api/v1/cash-closing', ['closed_on' => '2026-11-04'])->assertSuccessful();
+        $this->postJson("/api/v1/charges/{$charge->id}/payments", array_merge($data, ['request_id' => (string) Str::uuid()]))->assertJsonValidationErrors('paid_on');
+        $this->patchJson("/api/v1/payments/{$payment->id}/void", ['reason' => 'Error'])->assertJsonValidationErrors('paid_on');
         $closing = CashClosing::firstOrFail();
-        $this->patch("/cash-closing/{$closing->id}/reopen", ['reason' => 'Corrección autorizada'])->assertSessionHasNoErrors();
-        $this->patch("/payments/{$payment->id}/void", ['reason' => 'Error'])->assertSessionHasNoErrors();
+        $this->patchJson("/api/v1/cash-closing/{$closing->id}/reopen", ['reason' => 'Corrección autorizada'])->assertSuccessful();
+        $this->patchJson("/api/v1/payments/{$payment->id}/void", ['reason' => 'Error'])->assertSuccessful();
     }
 
     public function test_promotion_creates_next_year_enrollments_atomically(): void
@@ -121,17 +124,17 @@ class FinishWorkflowsTest extends TestCase
         app(EnrollStudentAction::class)->execute(EnrollStudentDto::fromArray(['student_id' => $second->id, 'classroom_id' => $this->room->id], $this->admin->id));
         $nextYear = AcademicYear::create(['name' => '2027', 'starts_on' => '2027-03-01', 'ends_on' => '2027-12-20', 'is_open' => true]);
         $target = Classroom::create(['academic_year_id' => $nextYear->id, 'level' => 'Primaria', 'grade' => 2, 'section' => 'A', 'capacity' => 2]);
-        $this->post('/promotions', ['source_id' => $this->room->id, 'target_id' => $target->id, 'enrolled_on' => '2027-03-01'])->assertSessionHasNoErrors();
+        $this->postJson('/api/v1/promotions', ['source_id' => $this->room->id, 'target_id' => $target->id, 'enrolled_on' => '2027-03-01'])->assertSuccessful();
         $this->assertSame(2, Enrollment::where('academic_year_id', $nextYear->id)->count());
     }
 
     public function test_csv_import_is_transactional_and_rejects_duplicates(): void
     {
         $csv = "documento;nombres;apellidos;fecha_nacimiento;apoderado;telefono;email;direccion\n82000001;Luis;Rojas;2015-04-01;Marta Rojas;999111222;;Lima\n82000002;Eva;Díaz;2015-05-02;Juan Díaz;999333444;familia@example.com;Lima\n";
-        $this->post('/students-import', ['file' => UploadedFile::fake()->createWithContent('alumnos.csv', $csv)])->assertSessionHasNoErrors();
+        $this->postJson('/api/v1/students-import', ['file' => UploadedFile::fake()->createWithContent('alumnos.csv', $csv)])->assertSuccessful();
         $this->assertDatabaseHas('students', ['document' => '82000002']);
         $bad = "documento;nombres;apellidos;fecha_nacimiento;apoderado;telefono;email;direccion\n83000001;Uno;Prueba;2015-01-01;Tutor;999999999;;Lima\n82000002;Dos;Prueba;2015-01-01;Tutor;999999999;;Lima\n";
-        $this->post('/students-import', ['file' => UploadedFile::fake()->createWithContent('mal.csv', $bad)])->assertSessionHasErrors('file');
+        $this->postJson('/api/v1/students-import', ['file' => UploadedFile::fake()->createWithContent('mal.csv', $bad)])->assertJsonValidationErrors('file');
         $this->assertDatabaseMissing('students', ['document' => '83000001']);
     }
 
@@ -141,8 +144,14 @@ class FinishWorkflowsTest extends TestCase
 84000001;Íñigo;Muñoz Peña;2015-04-01;José Peña;999111222;;Lima
 ';
         $ansi = mb_convert_encoding($utf8, 'Windows-1252', 'UTF-8');
-        $this->post('/students-import', ['file' => UploadedFile::fake()->createWithContent('excel.csv', $ansi)])->assertSessionHasNoErrors();
+        $this->postJson('/api/v1/students-import', ['file' => UploadedFile::fake()->createWithContent('excel.csv', $ansi)])->assertSuccessful();
         $this->assertDatabaseHas('students', ['document' => '84000001', 'first_name' => 'Íñigo', 'last_name' => 'Muñoz Peña']);
+    }
+
+    /** Documentos de los alumnos que figuran en la lista de asistencia de una URL. */
+    private function listed(string $url): array
+    {
+        return $this->getJson($url)->assertOk()->json('data.enrollments.*.student.document') ?? [];
     }
 
     private function student(string $document): Student
