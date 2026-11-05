@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Enrollment\EnrollStudentAction;
+use App\DTOs\Enrollment\EnrollStudentDto;
 use App\Models\AcademicYear;
 use App\Models\Attendance;
 use App\Models\AuditLog;
@@ -16,7 +18,6 @@ use App\Models\StudentDocument;
 use App\Models\Teacher;
 use App\Models\User;
 use App\Services\BillingService;
-use App\Services\EnrollmentService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -52,7 +53,7 @@ class SchoolModulesTest extends TestCase
         $this->course = Course::create(['name' => 'Matemática']);
         $this->room->courses()->attach($this->course);
         $this->student = $this->newStudent();
-        $this->enrollment = app(EnrollmentService::class)->enroll(['student_id' => $this->student->id, 'classroom_id' => $this->room->id], $this->admin->id);
+        $this->enrollment = app(EnrollStudentAction::class)->execute(EnrollStudentDto::fromArray(['student_id' => $this->student->id, 'classroom_id' => $this->room->id], $this->admin->id));
         $this->teacher = Teacher::create(['document' => '12345678', 'name' => 'Docente de prueba', 'active' => true]);
         $this->actingAs($this->admin);
     }
@@ -164,7 +165,7 @@ class SchoolModulesTest extends TestCase
     public function test_transfer_rejects_full_other_grade_and_closed_year(): void
     {
         $target = $this->target();
-        app(EnrollmentService::class)->enroll(['student_id' => $this->newStudent()->id, 'classroom_id' => $target->id], $this->admin->id);
+        app(EnrollStudentAction::class)->execute(EnrollStudentDto::fromArray(['student_id' => $this->newStudent()->id, 'classroom_id' => $target->id], $this->admin->id));
         $this->post('/enrollments/'.$this->enrollment->id.'/transfer', ['classroom_id' => $target->id, 'reason' => 'Cambio'])->assertSessionHasErrors('classroom_id');
         $other = $this->target(['section' => 'C', 'grade' => 2]);
         $this->post('/enrollments/'.$this->enrollment->id.'/transfer', ['classroom_id' => $other->id, 'reason' => 'Cambio'])->assertSessionHasErrors('classroom_id');

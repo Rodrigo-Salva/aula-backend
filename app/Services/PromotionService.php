@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Actions\Enrollment\EnrollStudentAction;
+use App\DTOs\Enrollment\EnrollStudentDto;
 use App\Models\Classroom;
 use App\Models\Enrollment;
 use Illuminate\Support\Facades\DB;
@@ -9,7 +11,7 @@ use Illuminate\Validation\ValidationException;
 
 class PromotionService
 {
-    public function __construct(private EnrollmentService $enrollments) {}
+    public function __construct(private EnrollStudentAction $enroll) {}
 
     /** ¿Es $target la sección del siguiente grado, en un año escolar posterior? */
     public function isNext(Classroom $source, Classroom $target): bool
@@ -56,10 +58,10 @@ class PromotionService
                 throw ValidationException::withMessages(['target_id' => 'No hay vacantes para renovar a todo el grupo.']);
             }
             foreach ($enrollments as $enrollment) {
-                $this->enrollments->enroll([
+                $this->enroll->execute(EnrollStudentDto::fromArray([
                     'student_id' => $enrollment->student_id, 'classroom_id' => $target->id,
                     'enrolled_on' => $enrolledOn, 'notes' => 'Renovación desde '.$source->label,
-                ], $userId);
+                ], $userId));
             }
 
             return $enrollments->count();

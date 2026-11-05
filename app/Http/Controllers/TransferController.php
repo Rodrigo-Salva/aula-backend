@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Enrollment\TransferEnrollmentAction;
+use App\DTOs\Enrollment\TransferEnrollmentDto;
+use App\Http\Requests\Enrollment\TransferEnrollmentRequest;
 use App\Models\Classroom;
 use App\Models\Enrollment;
-use App\Services\EnrollmentService;
-use Illuminate\Http\Request;
 
 class TransferController extends Controller
 {
@@ -18,10 +19,9 @@ class TransferController extends Controller
         return view('transfers.create', compact('enrollment', 'rooms'));
     }
 
-    public function store(Request $request, Enrollment $enrollment, EnrollmentService $service)
+    public function store(TransferEnrollmentRequest $request, Enrollment $enrollment, TransferEnrollmentAction $action)
     {
-        $data = $request->validate(['classroom_id' => ['required', 'integer', 'exists:classrooms,id'], 'reason' => ['required', 'string', 'max:500']]);
-        $service->transfer($enrollment, (int) $data['classroom_id'], $data['reason'], $request->user()->id);
+        $action->execute($enrollment, TransferEnrollmentDto::fromRequest($request));
 
         return back()->with('success', 'Traslado registrado. Se conservaron cuotas, notas e historial.');
     }

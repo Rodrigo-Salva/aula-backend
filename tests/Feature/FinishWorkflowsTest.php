@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Enrollment\EnrollStudentAction;
+use App\DTOs\Enrollment\EnrollStudentDto;
 use App\Models\AcademicYear;
 use App\Models\CashClosing;
 use App\Models\Charge;
@@ -17,7 +19,6 @@ use App\Models\StudentDocument;
 use App\Models\User;
 use App\Services\BillingService;
 use App\Services\DocumentCompliance;
-use App\Services\EnrollmentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
@@ -46,7 +47,7 @@ class FinishWorkflowsTest extends TestCase
         $this->year = AcademicYear::create(['name' => '2026', 'starts_on' => '2026-03-01', 'ends_on' => '2026-12-20', 'is_open' => true]);
         $this->room = Classroom::create(['academic_year_id' => $this->year->id, 'level' => 'Primaria', 'grade' => 1, 'section' => 'A', 'capacity' => 5]);
         $this->student = $this->student('81000001');
-        $this->enrollment = app(EnrollmentService::class)->enroll(['student_id' => $this->student->id, 'classroom_id' => $this->room->id, 'enrolled_on' => '2026-03-15'], $this->admin->id);
+        $this->enrollment = app(EnrollStudentAction::class)->execute(EnrollStudentDto::fromArray(['student_id' => $this->student->id, 'classroom_id' => $this->room->id, 'enrolled_on' => '2026-03-15'], $this->admin->id));
         $this->actingAs($this->admin);
     }
 
@@ -86,7 +87,7 @@ class FinishWorkflowsTest extends TestCase
         DocumentRequirement::create(['academic_year_id' => $this->year->id, 'level' => 'Primaria', 'kind' => 'dni']);
         SchoolSetting::create(['id' => 1, 'name' => 'Colegio', 'accent' => '#25765b', 'document_policy' => 'provisional', 'provisional_days' => 15]);
         $student = $this->student('81000002');
-        $enrollment = app(EnrollmentService::class)->enroll(['student_id' => $student->id, 'classroom_id' => $this->room->id], $this->admin->id);
+        $enrollment = app(EnrollStudentAction::class)->execute(EnrollStudentDto::fromArray(['student_id' => $student->id, 'classroom_id' => $this->room->id], $this->admin->id));
         $this->assertSame('provisional', $enrollment->admission_status);
         StudentDocument::create(['student_id' => $student->id, 'user_id' => $this->admin->id, 'kind' => 'dni', 'original_name' => 'dni.pdf', 'path' => 'documents/dni.pdf', 'mime' => 'application/pdf', 'size' => 100, 'status' => 'approved']);
         app(DocumentCompliance::class)->syncStudent($student);
@@ -94,7 +95,7 @@ class FinishWorkflowsTest extends TestCase
         SchoolSetting::find(1)->update(['document_policy' => 'block']);
         $blocked = $this->student('81000003');
         try {
-            app(EnrollmentService::class)->enroll(['student_id' => $blocked->id, 'classroom_id' => $this->room->id], $this->admin->id);
+            app(EnrollStudentAction::class)->execute(EnrollStudentDto::fromArray(['student_id' => $blocked->id, 'classroom_id' => $this->room->id], $this->admin->id));
         } catch (ValidationException) {
         }
         $this->assertFalse(Enrollment::where('student_id', $blocked->id)->exists());
@@ -116,7 +117,7 @@ class FinishWorkflowsTest extends TestCase
     public function test_promotion_creates_next_year_enrollments_atomically(): void
     {
         $second = $this->student('81000002');
-        app(EnrollmentService::class)->enroll(['student_id' => $second->id, 'classroom_id' => $this->room->id], $this->admin->id);
+        app(EnrollStudentAction::class)->execute(EnrollStudentDto::fromArray(['student_id' => $second->id, 'classroom_id' => $this->room->id], $this->admin->id));
         $nextYear = AcademicYear::create(['name' => '2027', 'starts_on' => '2027-03-01', 'ends_on' => '2027-12-20', 'is_open' => true]);
         $target = Classroom::create(['academic_year_id' => $nextYear->id, 'level' => 'Primaria', 'grade' => 2, 'section' => 'A', 'capacity' => 2]);
         $this->post('/promotions', ['source_id' => $this->room->id, 'target_id' => $target->id, 'enrolled_on' => '2027-03-01'])->assertSessionHasNoErrors();

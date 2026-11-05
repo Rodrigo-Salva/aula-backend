@@ -2,13 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Enrollment\EnrollStudentAction;
+use App\DTOs\Enrollment\EnrollStudentDto;
 use App\Models\AcademicYear;
 use App\Models\Classroom;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Student;
 use App\Models\User;
-use App\Services\EnrollmentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -39,7 +40,7 @@ class SchoolTest extends TestCase
 
     private function enroll(User $user, Student $student, Classroom $room): Enrollment
     {
-        return app(EnrollmentService::class)->enroll(['student_id' => $student->id, 'classroom_id' => $room->id], $user->id);
+        return app(EnrollStudentAction::class)->execute(EnrollStudentDto::fromArray(['student_id' => $student->id, 'classroom_id' => $room->id], $user->id));
     }
 
     public function test_guest_cannot_access_private_routes(): void

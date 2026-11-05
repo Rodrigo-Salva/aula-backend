@@ -2,15 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Enrollment\ChangeEnrollmentStatusAction;
+use App\Actions\Enrollment\EnrollStudentAction;
+use App\DTOs\Enrollment\ChangeEnrollmentStatusDto;
+use App\DTOs\Enrollment\EnrollStudentDto;
+use App\Http\Requests\Enrollment\StoreEnrollmentRequest;
+use App\Http\Requests\Enrollment\UpdateEnrollmentRequest;
 use App\Models\AcademicYear;
 use App\Models\Classroom;
 use App\Models\Enrollment;
 use App\Models\Student;
 use App\Services\DocumentCompliance;
-use App\Services\EnrollmentService;
 use App\Support\Csv;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 class EnrollmentController extends Controller
 {
@@ -34,11 +38,9 @@ class EnrollmentController extends Controller
         return view('enrollments.form', ['students' => Student::where('active', true)->orderBy('last_name')->get(), 'classrooms' => Classroom::with('academicYear')->withCount(['enrollments as occupied' => fn ($q) => $q->where('status', 'active')])->whereHas('academicYear', fn ($q) => $q->where('is_open', true))->orderBy('level')->orderBy('grade')->get()]);
     }
 
-    public function store(Request $request, EnrollmentService $service)
+    public function store(StoreEnrollmentRequest $request, EnrollStudentAction $action)
     {
-        $data = $request->validate(['student_id' => ['required', 'integer', 'exists:students,id'], 'classroom_id' => ['required', 'integer', 'exists:classrooms,id'], 'enrolled_on' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'], 'notes' => ['nullable', 'string', 'max:2000']]);
-        $data['enrolled_on'] ??= now()->toDateString();
-        $enrollment = $service->enroll($data, $request->user()->id);
+        $enrollment = $action->execute(EnrollStudentDto::fromRequest($request));
 
         return redirect()->route('enrollments.show', $enrollment)->with('success', 'Matrícula registrada correctamente.');
     }
@@ -48,10 +50,9 @@ class EnrollmentController extends Controller
         return view('enrollments.show', ['enrollment' => $enrollment->load(['student', 'student.documents', 'academicYear.documentRequirements', 'classroom.courses', 'user']), 'missingDocuments' => app(DocumentCompliance::class)->missingKinds($enrollment)]);
     }
 
-    public function update(Request $request, Enrollment $enrollment, EnrollmentService $service)
+    public function update(UpdateEnrollmentRequest $request, Enrollment $enrollment, ChangeEnrollmentStatusAction $action)
     {
-        $data = $request->validate(['status' => ['required', Rule::in(['active', 'cancelled'])], 'reason' => ['required_if:status,cancelled', 'nullable', 'string', 'max:1000']]);
-        $service->changeStatus($enrollment, $data['status'], $data['reason'] ?? null);
+        $action->execute($enrollment, ChangeEnrollmentStatusDto::fromRequest($request));
 
         return back()->with('success', 'Estado de matrícula actualizado.');
     }

@@ -2,12 +2,13 @@
 
 namespace Database\Seeders;
 
+use App\Actions\Enrollment\EnrollStudentAction;
+use App\DTOs\Enrollment\EnrollStudentDto;
 use App\Models\AcademicYear;
 use App\Models\Classroom;
 use App\Models\Course;
 use App\Models\Student;
 use App\Models\User;
-use App\Services\EnrollmentService;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -36,7 +37,7 @@ class DatabaseSeeder extends Seeder
         foreach ($names as $index => [$first, $last]) {
             $student = Student::firstOrCreate(['document' => 'DEMO'.str_pad((string) ($index + 1), 4, '0', STR_PAD_LEFT)], ['first_name' => $first, 'last_name' => $last, 'birth_date' => '2016-05-12', 'guardian_name' => 'Apoderado de '.$first, 'guardian_phone' => '000000000', 'active' => true, 'address' => 'Datos ficticios de demostración']);
             if ($index < 6 && ! $student->enrollments()->where('academic_year_id', $year->id)->exists()) {
-                app(EnrollmentService::class)->enroll(['student_id' => $student->id, 'classroom_id' => $rooms[$index]->id, 'notes' => 'Registro ficticio de demostración.'], $admin->id);
+                app(EnrollStudentAction::class)->execute(EnrollStudentDto::fromArray(['student_id' => $student->id, 'classroom_id' => $rooms[$index]->id, 'notes' => 'Registro ficticio de demostración.'], $admin->id));
             }
         }
         $this->call(ExpansionSeeder::class);
