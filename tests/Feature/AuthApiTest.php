@@ -28,8 +28,8 @@ class AuthApiTest extends TestCase
         $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => 'incorrecta'])->assertJsonValidationErrors('email');
 
         $login = $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => 'Correcta1234'])
-            ->assertOk()->assertJsonStructure(['token', 'token_type', 'user' => ['id', 'email', 'role']])->assertJsonMissing(['password']);
-        $token = $login->json('token');
+            ->assertOk()->assertJsonStructure(['message', 'data' => ['token', 'token_type', 'user' => ['id', 'email', 'role']]])->assertJsonMissing(['password']);
+        $token = $login->json('data.token');
 
         $this->withToken($token)->getJson('/api/v1/auth/me')->assertOk()->assertJsonPath('data.email', $user->email);
         $this->withToken($token)->postJson('/api/v1/auth/logout')->assertOk();

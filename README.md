@@ -131,16 +131,19 @@ La aplicación está preparada para un servidor PHP/MySQL; dominio, alojamiento 
 
 ## Estructura y decisiones
 
-- `app/Http/Controllers`: delgados. Solo reciben un request validado, llaman a una Action y responden. Los de recurso autorizan con su Policy (`HasMiddleware` + `Controller::authorizeResource`).
-- `app/Http/Requests/<Módulo>`: validación y autorización de formularios, un request por caso de uso.
-- `app/DTOs/<Módulo>`: objetos inmutables con los datos ya validados (`fromRequest`, y `fromArray` donde se usa desde seeders o pruebas).
-- `app/Actions/<Módulo>`: un caso de uso por clase (`EnrollStudentAction`, `RegisterPaymentAction`, `SaveAttendanceAction`...). Contienen la regla de negocio y la transacción; devuelven datos o lanzan `ValidationException`, nunca respuestas HTTP.
+Misma organización que la API del CRM: cada capa tiene su carpeta `v1` y un subdirectorio por módulo (Authentication, Student, Enrollment, Billing, Academic, Teaching, Document, Portal, Admin...).
+
+- `app/Http/Controllers/API/v1/<Módulo>`: delgados. Reciben un request validado, llaman a una Action y responden con un Resource o con `ApiResponse`. Los de recurso autorizan con su Policy (`HasMiddleware` + `Controller::authorizeResource`).
+- `app/Http/Requests/API/v1/<Módulo>`: validación y autorización de formularios, un request por caso de uso.
+- `app/DTOs/v1/<Módulo>`: objetos inmutables con los datos ya validados (`fromRequest`, y `fromArray` donde se usa desde seeders o pruebas).
+- `app/Actions/v1/<Módulo>`: un caso de uso por clase (`EnrollStudentAction`, `RegisterPaymentAction`, `SaveAttendanceAction`...). Contienen la regla de negocio y la transacción; devuelven datos o lanzan `ValidationException`, nunca respuestas HTTP.
+- `app/Http/Resources/v1`: formato JSON de cada recurso (`ModelResource` es la base común).
+- `app/Policies/v1`, `app/Providers/AuthorizationServiceProvider.php`: una Policy por recurso (registradas en el proveedor) y gates de rol (`admin`, `staff`, `academic`, `family`).
 - `app/Services`: lógica compartida y de consulta que no es un caso de uso (`EnrollmentTimeline`, `DocumentCompliance`, `ClassroomCapacity`, `CashClosingService`, `GradeSheet`, `PromotionRules`, `StudentCsvParser`, `SchoolBackup`...).
-- `app/Policies`, `app/Providers/AuthorizationServiceProvider.php`: una Policy por recurso (`StudentPolicy`, `EnrollmentPolicy`, `UserPolicy`...) y gates de rol (`admin`, `staff`, `academic`, `family`).
 - `app/Support`, `app/Exports`: utilidades sin dominio (`Csv` seguro ante fórmulas, `Money`) y plantillas de exportación.
 - `app/Models`: relaciones y atributos calculados.
+- `routes/api.php` carga `routes/v1/api.php` (públicas y de cualquier usuario autenticado) y `routes/v1/admin.php` (administración y secretaría).
 - `app/Console/Commands`: comprobación, respaldo, restauración y creación inicial de administrador.
-- `app/Http/Controllers/API/v1`, `app/Http/Resources`, `routes/api.php`: endpoints versionados y su formato de respuesta JSON.
 - `database/migrations`, `database/seeders`: esquema y demostración local.
 - `tests`, `scripts`: pruebas automatizadas y comprobaciones locales.
 - `deploy`: plantillas para configurar la publicación posteriormente.

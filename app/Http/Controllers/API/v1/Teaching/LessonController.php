@@ -4,6 +4,7 @@ namespace App\Http\Controllers\API\v1\Teaching;
 
 use App\Actions\v1\Lesson\ScheduleLessonAction;
 use App\DTOs\v1\Lesson\ScheduleLessonDto;
+use App\Http\Controllers\API\v1\Helpers\ApiResponse;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\API\v1\Lesson\ScheduleLessonRequest;
 use App\Http\Resources\v1\LessonResource;
@@ -34,6 +35,6 @@ class LessonController extends Controller
     {
         DB::transaction(fn () => $lesson->delete());
 
-        return response()->json(['message' => 'Clase retirada del horario.']);
+        return ApiResponse::createResponse()->withMessage('Clase retirada del horario.')->build();
     }
 }

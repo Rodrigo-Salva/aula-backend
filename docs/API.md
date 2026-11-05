@@ -7,7 +7,7 @@ Base: `/api/v1`. Todas las respuestas son JSON (salvo descargas de archivos y CS
 **Autenticación.** `POST /auth/login` devuelve un token. Envíalo en cada petición:
 `Authorization: Bearer <token>`. Los tokens expiran a los `SANCTUM_TOKEN_EXPIRATION` minutos (720 por defecto), se revocan al cerrar sesión, cambiar o restablecer la contraseña y al desactivar la cuenta.
 
-**Formato.** Un recurso se devuelve como `{ "data": { ... } }` y una lista como `{ "data": [ ... ], "links": {...}, "meta": {...} }` (paginada con `?page=` y `?per_page=`, máximo 100). Las fechas salen como `YYYY-MM-DD`; los importes, en centavos (`*_cents`).
+**Formato.** Un recurso se devuelve como `{ "data": { ... } }` y una lista como `{ "data": [ ... ], "links": {...}, "meta": {...} }` (paginada con `?page=` y `?per_page=`, máximo 100). Las respuestas que solo confirman una operación llevan `{ "message": "...", "data"?: {...} }` (p. ej. `data.imported`, `data.renewed`). Las fechas salen como `YYYY-MM-DD`; los importes, en centavos (`*_cents`).
 
 **Códigos.**
 
@@ -32,7 +32,7 @@ Base: `/api/v1`. Todas las respuestas son JSON (salvo descargas de archivos y CS
 | --- | --- | --- |
 | `GET /school` | público | Nombre, color y logo (para la pantalla de ingreso) |
 | `GET /school/logo` | público | Archivo del logo |
-| `POST /auth/login` | público | `email`, `password`, `device_name?` → `{ token, token_type, user }` |
+| `POST /auth/login` | público | `email`, `password`, `device_name?` → `{ message, data: { token, token_type, user } }` |
 | `POST /auth/forgot-password` | público | `email`. Responde igual exista o no la cuenta (202) |
 | `POST /auth/reset-password` | público | `token`, `email`, `password`, `password_confirmation` |
 | `GET /auth/me` | cualquiera | Usuario actual |

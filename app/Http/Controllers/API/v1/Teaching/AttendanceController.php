@@ -4,6 +4,7 @@ namespace App\Http\Controllers\API\v1\Teaching;
 
 use App\Actions\v1\Attendance\SaveAttendanceAction;
 use App\DTOs\v1\Attendance\SaveAttendanceDto;
+use App\Http\Controllers\API\v1\Helpers\ApiResponse;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\API\v1\Attendance\SaveAttendanceRequest;
 use App\Http\Resources\v1\ClassroomResource;
@@ -38,6 +39,6 @@ class AttendanceController extends Controller
     {
         $action->execute(SaveAttendanceDto::fromRequest($request));
 
-        return response()->json(['message' => 'Asistencia guardada.']);
+        return ApiResponse::createResponse()->withMessage('Asistencia guardada.')->build();
     }
 }

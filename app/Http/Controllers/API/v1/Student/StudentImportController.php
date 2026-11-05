@@ -5,6 +5,7 @@ namespace App\Http\Controllers\API\v1\Student;
 use App\Actions\v1\Student\ImportStudentsAction;
 use App\DTOs\v1\Student\ImportStudentsDto;
 use App\Exports\StudentImportTemplate;
+use App\Http\Controllers\API\v1\Helpers\ApiResponse;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\API\v1\Student\ImportStudentsRequest;
 use App\Support\Csv;
@@ -25,6 +26,6 @@ class StudentImportController extends Controller
     {
         $count = $action->execute(ImportStudentsDto::fromRequest($request));
 
-        return response()->json(['message' => $count.' alumnos importados correctamente.', 'imported' => $count], 201);
+        return ApiResponse::createResponse()->withStatusCode(201)->withMessage($count.' alumnos importados correctamente.')->withData(['imported' => $count])->build();
     }
 }
