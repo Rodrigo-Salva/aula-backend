@@ -89,7 +89,7 @@ php scripts/check-mysql.php
 php artisan school:check
 ```
 
-PHPUnit usa SQLite en memoria. Sus 56 pruebas cubren flujos escolares, permisos, recuperación, sesiones, docentes, períodos publicados, asistencia histórica, documentos requeridos, cierre de caja, promoción, importación y respaldos alterados. `check-mysql.php` prueba matrícula, rechazo de duplicados, anulación y reactivación en la base local dentro de una transacción que revierte los datos temporales; puede dejar saltos en los identificadores.
+PHPUnit usa SQLite en memoria. Sus 57 pruebas cubren flujos escolares, permisos, recuperación, sesiones, docentes, períodos publicados, asistencia histórica, documentos requeridos, cierre de caja, promoción, importación y respaldos alterados. `check-mysql.php` prueba matrícula, rechazo de duplicados, anulación y reactivación en la base local dentro de una transacción que revierte los datos temporales; puede dejar saltos en los identificadores.
 
 Con la aplicación servida en el puerto 8000 y las cuentas de demostración disponibles:
 
@@ -137,8 +137,12 @@ La aplicación está preparada para un servidor PHP/MySQL; dominio, alojamiento 
 
 ## Estructura y decisiones
 
-- `app/Http/Controllers`, `app/Models`, `app/Services`: controladores, relaciones y reglas de negocio.
-- `app/Http/Middleware`: bloqueo de usuarios desactivados.
+- `app/Http/Controllers`: delgados; autorizan, reciben un request validado, llaman a un servicio y responden.
+- `app/Http/Requests`: validación y autorización de formularios (`StoreAttendanceRequest`, `StoreGradesRequest`, `StoreUserRequest`, `UpdateUserRequest`, `ClassroomRequest`, `StoreLessonRequest`, `BillingReportRequest`).
+- `app/Services`: reglas de negocio y transacciones (matrícula, caja, asistencia, notas, usuarios, promoción, importación, horarios, secciones, reportes, respaldos).
+- `app/Policies`, `app/Providers/AuthorizationServiceProvider.php`: `StudentPolicy` para el acceso por alumno y gates de rol (`admin`, `staff`, `academic`, `family`).
+- `app/Support`: utilidades sin dependencias del dominio (`Csv`: exportación segura frente a fórmulas).
+- `app/Models`: relaciones y atributos calculados.
 - `app/Console/Commands`: comprobación, respaldo, restauración y creación inicial de administrador.
 - `resources/views`, `public/css`, `public/js`: interfaz sin CDN.
 - `database/migrations`, `database/seeders`: esquema y demostración local.
