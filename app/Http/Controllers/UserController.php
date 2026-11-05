@@ -14,9 +14,15 @@ use App\Http\Requests\User\UpdateUserRequest;
 use App\Models\Student;
 use App\Models\Teacher;
 use App\Models\User;
+use Illuminate\Routing\Controllers\HasMiddleware;
 
-class UserController extends Controller
+class UserController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return self::authorizeResource(User::class, 'user');
+    }
+
     public function index()
     {
         return view('users.index', ['users' => User::with(['students', 'teacher'])->orderBy('name')->get(), 'students' => Student::orderBy('last_name')->get(), 'teachers' => Teacher::where('active', true)->orderBy('name')->get()]);

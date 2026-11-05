@@ -8,9 +8,15 @@ use App\DTOs\Student\StudentDto;
 use App\Http\Requests\Student\StudentRequest;
 use App\Models\Student;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
 
-class StudentController extends Controller
+class StudentController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return self::authorizeResource(Student::class, 'student');
+    }
+
     public function index(Request $request)
     {
         $q = mb_substr((string) $request->query('q', ''), 0, 100);

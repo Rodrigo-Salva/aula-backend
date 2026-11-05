@@ -10,9 +10,15 @@ use App\Models\AcademicYear;
 use App\Models\Classroom;
 use App\Models\Course;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
 
-class ClassroomController extends Controller
+class ClassroomController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return self::authorizeResource(Classroom::class, 'classroom');
+    }
+
     public function index(Request $request)
     {
         $classrooms = Classroom::with(['academicYear', 'courses'])->withCount(['enrollments as occupied' => fn ($q) => $q->where('status', 'active')])->when($request->filled('year'), fn ($q) => $q->where('academic_year_id', $request->query('year')))->orderByDesc('academic_year_id')->orderBy('level')->orderBy('grade')->orderBy('section')->paginate(12)->withQueryString();

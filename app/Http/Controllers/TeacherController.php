@@ -7,9 +7,15 @@ use App\Actions\Teacher\UpdateTeacherAction;
 use App\DTOs\Teacher\TeacherDto;
 use App\Http\Requests\Teacher\TeacherRequest;
 use App\Models\Teacher;
+use Illuminate\Routing\Controllers\HasMiddleware;
 
-class TeacherController extends Controller
+class TeacherController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return self::authorizeResource(Teacher::class, 'teacher');
+    }
+
     public function index()
     {
         return view('teachers.index', ['teachers' => Teacher::withCount('lessons')->orderBy('name')->paginate(15)]);

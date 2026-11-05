@@ -7,9 +7,15 @@ use App\Actions\Year\UpdateAcademicYearAction;
 use App\DTOs\Year\AcademicYearDto;
 use App\Http\Requests\Year\AcademicYearRequest;
 use App\Models\AcademicYear;
+use Illuminate\Routing\Controllers\HasMiddleware;
 
-class AcademicYearController extends Controller
+class AcademicYearController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return self::authorizeResource(AcademicYear::class, 'year');
+    }
+
     public function index()
     {
         return view('years.index', ['years' => AcademicYear::withCount('classrooms')->orderByDesc('name')->get()]);

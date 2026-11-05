@@ -15,9 +15,15 @@ use App\Models\Student;
 use App\Services\DocumentCompliance;
 use App\Support\Csv;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
 
-class EnrollmentController extends Controller
+class EnrollmentController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return self::authorizeResource(Enrollment::class, 'enrollment');
+    }
+
     private function query(Request $request)
     {
         $q = mb_substr((string) $request->query('q', ''), 0, 100);

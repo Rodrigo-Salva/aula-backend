@@ -7,9 +7,15 @@ use App\Actions\Course\UpdateCourseAction;
 use App\DTOs\Course\CourseDto;
 use App\Http\Requests\Course\CourseRequest;
 use App\Models\Course;
+use Illuminate\Routing\Controllers\HasMiddleware;
 
-class CourseController extends Controller
+class CourseController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return self::authorizeResource(Course::class, 'course');
+    }
+
     public function index()
     {
         return view('courses.index', ['courses' => Course::withCount('classrooms')->orderBy('name')->get()]);
