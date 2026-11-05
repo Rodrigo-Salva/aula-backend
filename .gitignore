@@ -30,3 +30,5 @@ Thumbs.db
 /storage/app/backups/
 /storage/app/restores/
 /storage/app/private/qa/
+/storage/framework/
+/storage/logs/
