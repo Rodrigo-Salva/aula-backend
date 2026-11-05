@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Course\CreateCourseAction;
+use App\Actions\Course\UpdateCourseAction;
+use App\DTOs\Course\CourseDto;
+use App\Http\Requests\Course\CourseRequest;
 use App\Models\Course;
-use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 class CourseController extends Controller
 {
@@ -18,9 +20,9 @@ class CourseController extends Controller
         return view('courses.form', ['course' => new Course]);
     }
 
-    public function store(Request $request)
+    public function store(CourseRequest $request, CreateCourseAction $action)
     {
-        Course::create($this->validated($request));
+        $action->execute(CourseDto::fromRequest($request));
 
         return redirect()->route('courses.index')->with('success', 'Curso creado.');
     }
@@ -30,15 +32,10 @@ class CourseController extends Controller
         return view('courses.form', compact('course'));
     }
 
-    public function update(Request $request, Course $course)
+    public function update(CourseRequest $request, Course $course, UpdateCourseAction $action)
     {
-        $course->update($this->validated($request, $course));
+        $action->execute($course, CourseDto::fromRequest($request));
 
         return redirect()->route('courses.index')->with('success', 'Curso actualizado.');
-    }
-
-    private function validated(Request $request, ?Course $course = null): array
-    {
-        return $request->validate(['name' => ['required', 'string', 'max:100', Rule::unique('courses')->ignore($course)], 'description' => ['nullable', 'string', 'max:255']]);
     }
 }

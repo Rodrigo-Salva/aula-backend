@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Teacher\CreateTeacherAction;
+use App\Actions\Teacher\UpdateTeacherAction;
+use App\DTOs\Teacher\TeacherDto;
+use App\Http\Requests\Teacher\TeacherRequest;
 use App\Models\Teacher;
-use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 class TeacherController extends Controller
 {
@@ -23,22 +25,17 @@ class TeacherController extends Controller
         return view('teachers.form', compact('teacher'));
     }
 
-    public function store(Request $request)
+    public function store(TeacherRequest $request, CreateTeacherAction $action)
     {
-        Teacher::create($this->data($request));
+        $action->execute(TeacherDto::fromRequest($request));
 
         return redirect()->route('teachers.index')->with('success', 'Docente registrado.');
     }
 
-    public function update(Request $request, Teacher $teacher)
+    public function update(TeacherRequest $request, Teacher $teacher, UpdateTeacherAction $action)
     {
-        $teacher->update($this->data($request, $teacher));
+        $action->execute($teacher, TeacherDto::fromRequest($request));
 
         return redirect()->route('teachers.index')->with('success', 'Docente actualizado.');
-    }
-
-    private function data(Request $request, ?Teacher $teacher = null): array
-    {
-        return $request->validate(['document' => ['required', 'string', 'max:20', Rule::unique('teachers')->ignore($teacher)], 'name' => ['required', 'string', 'max:150'], 'email' => ['nullable', 'email', 'max:255'], 'phone' => ['nullable', 'string', 'max:30'], 'specialty' => ['nullable', 'string', 'max:150'], 'active' => ['required', 'boolean']]);
     }
 }

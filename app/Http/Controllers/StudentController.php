@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Student\CreateStudentAction;
+use App\Actions\Student\UpdateStudentAction;
+use App\DTOs\Student\StudentDto;
+use App\Http\Requests\Student\StudentRequest;
 use App\Models\Student;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 class StudentController extends Controller
 {
@@ -21,9 +24,9 @@ class StudentController extends Controller
         return view('students.form', ['student' => new Student(['active' => true])]);
     }
 
-    public function store(Request $request)
+    public function store(StudentRequest $request, CreateStudentAction $action)
     {
-        Student::create($this->validated($request));
+        $action->execute(StudentDto::fromRequest($request));
 
         return redirect()->route('students.index')->with('success', 'Alumno registrado.');
     }
@@ -33,21 +36,10 @@ class StudentController extends Controller
         return view('students.form', compact('student'));
     }
 
-    public function update(Request $request, Student $student)
+    public function update(StudentRequest $request, Student $student, UpdateStudentAction $action)
     {
-        $student->update($this->validated($request, $student));
+        $action->execute($student, StudentDto::fromRequest($request));
 
         return redirect()->route('students.index')->with('success', 'Ficha del alumno actualizada.');
-    }
-
-    private function validated(Request $request, ?Student $student = null): array
-    {
-        return $request->validate([
-            'document' => ['required', 'regex:/^[A-Za-z0-9-]{6,20}$/', Rule::unique('students')->ignore($student)],
-            'first_name' => ['required', 'string', 'max:100'], 'last_name' => ['required', 'string', 'max:100'],
-            'birth_date' => ['required', 'date', 'before:today'], 'guardian_name' => ['required', 'string', 'max:150'],
-            'guardian_phone' => ['required', 'string', 'max:30'], 'guardian_email' => ['nullable', 'email', 'max:255'],
-            'address' => ['nullable', 'string', 'max:255'], 'active' => ['required', 'boolean'],
-        ]);
     }
 }
