@@ -50,17 +50,13 @@ class BillingReportController extends Controller
         }, $type.'-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
-    public function close(CloseCashRequest $request, CloseCashAction $action): JsonResponse
+    public function close(CloseCashRequest $request): JsonResponse
     {
-        $closing = $action->execute(CloseCashDto::fromRequest($request));
-
-        return (new CashClosingResource($closing))->response()->setStatusCode(201);
+        return (new CloseCashAction(new CashClosing))->execute(CloseCashDto::fromRequest($request));
     }
 
-    public function reopen(ReasonRequest $request, CashClosing $closing, ReopenCashAction $action): CashClosingResource
+    public function reopen(ReasonRequest $request, CashClosing $closing): JsonResponse
     {
-        $action->execute($closing, ReasonDto::fromRequest($request));
-
-        return new CashClosingResource($closing->refresh());
+        return (new ReopenCashAction($closing))->execute(ReasonDto::fromRequest($request));
     }
 }

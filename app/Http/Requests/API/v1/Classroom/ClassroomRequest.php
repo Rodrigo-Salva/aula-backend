@@ -12,7 +12,7 @@ class ClassroomRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return $this->user()->can('admin');
+        return true;
     }
 
     public function rules(): array

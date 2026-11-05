@@ -4,11 +4,13 @@ namespace App\Http\Controllers\API\v1\Academic;
 
 use App\Actions\v1\Classroom\CreateClassroomAction;
 use App\Actions\v1\Classroom\UpdateClassroomAction;
-use App\DTOs\v1\Classroom\ClassroomDto;
+use App\DTOs\v1\Classroom\CreateClassroomDto;
+use App\DTOs\v1\Classroom\UpdateClassroomDto;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\API\v1\Classroom\ClassroomRequest;
 use App\Http\Resources\v1\ClassroomResource;
 use App\Models\Classroom;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 
@@ -34,15 +36,13 @@ class ClassroomController extends Controller implements HasMiddleware
         return new ClassroomResource($classroom->loadCount(['enrollments as occupied' => fn ($q) => $q->where('status', 'active')])->load(['academicYear', 'courses']));
     }
 
-    public function store(ClassroomRequest $request, CreateClassroomAction $action): ClassroomResource
+    public function store(ClassroomRequest $request): JsonResponse
     {
-        return new ClassroomResource($action->execute(ClassroomDto::fromRequest($request))->load(['academicYear', 'courses']));
+        return (new CreateClassroomAction(new Classroom))->execute(CreateClassroomDto::fromRequest($request));
     }
 
-    public function update(ClassroomRequest $request, Classroom $classroom, UpdateClassroomAction $action): ClassroomResource
+    public function update(ClassroomRequest $request, Classroom $classroom): JsonResponse
     {
-        $action->execute($classroom, ClassroomDto::fromRequest($request));
-
-        return new ClassroomResource($classroom->refresh()->load(['academicYear', 'courses']));
+        return (new UpdateClassroomAction($classroom))->execute(UpdateClassroomDto::fromRequest($request));
     }
 }

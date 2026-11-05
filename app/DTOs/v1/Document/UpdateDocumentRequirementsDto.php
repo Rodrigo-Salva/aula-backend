@@ -1,15 +1,17 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\DTOs\v1\Document;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\API\v1\Document\UpdateDocumentRequirementsRequest;
 
-final readonly class UpdateDocumentRequirementsDto
+class UpdateDocumentRequirementsDto
 {
     /** @param  array<string, string[]>  $requirements  tipos de documento exigidos, por nivel */
     public function __construct(public array $requirements) {}
 
-    public static function fromRequest(FormRequest $request): self
+    public static function fromRequest(UpdateDocumentRequirementsRequest $request): self
     {
         return new self($request->validated()['requirements'] ?? []);
     }

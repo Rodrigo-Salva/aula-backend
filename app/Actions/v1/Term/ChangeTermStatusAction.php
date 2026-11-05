@@ -1,19 +1,38 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Actions\v1\Term;
 
 use App\DTOs\v1\Term\ChangeTermStatusDto;
+use App\Http\Controllers\API\v1\Helpers\ApiResponse;
+use App\Http\Resources\v1\AcademicTermResource;
 use App\Models\AcademicTerm;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /** Abre, cierra o publica un bimestre. Reabrir exige un motivo y publicar exige haberlo cerrado. */
 class ChangeTermStatusAction
 {
-    public function execute(AcademicTerm $term, ChangeTermStatusDto $dto): void
+    protected $element;
+
+    public function __construct(AcademicTerm $element)
     {
-        DB::transaction(function () use ($term, $dto) {
-            $record = AcademicTerm::lockForUpdate()->findOrFail($term->id);
+        $this->element = $element;
+    }
+
+    public function execute(ChangeTermStatusDto $dto): JsonResponse
+    {
+        return $this
+            ->changeStatus($dto)
+            ->buildResponse();
+    }
+
+    protected function changeStatus(ChangeTermStatusDto $dto): self
+    {
+        DB::transaction(function () use ($dto) {
+            $record = AcademicTerm::lockForUpdate()->findOrFail($this->element->id);
             if ($record->status === $dto->status) {
                 return;
             }
@@ -34,5 +53,15 @@ class ChangeTermStatusAction
                 'change_reason' => $dto->reason,
             ]);
         }, 3);
+
+        return $this;
+    }
+
+    protected function buildResponse(): JsonResponse
+    {
+        return ApiResponse::createResponse()
+            ->withData(new AcademicTermResource($this->element->refresh()))
+            ->withMessage(trans('custom.message.update.success', ['name' => trans('custom.attribute.term')]))
+            ->build();
     }
 }

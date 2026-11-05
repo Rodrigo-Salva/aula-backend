@@ -1,10 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\DTOs\v1\Billing;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\API\v1\Billing\RegisterPaymentRequest;
 
-final readonly class RegisterPaymentDto
+class RegisterPaymentDto
 {
     public function __construct(
         public string $amount,
@@ -15,7 +17,7 @@ final readonly class RegisterPaymentDto
         public ?string $reference = null,
     ) {}
 
-    public static function fromRequest(FormRequest $request): self
+    public static function fromRequest(RegisterPaymentRequest $request): self
     {
         return self::fromArray($request->validated(), $request->user()->id);
     }

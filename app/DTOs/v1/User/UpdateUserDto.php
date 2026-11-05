@@ -1,29 +1,35 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\DTOs\v1\User;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\API\v1\User\UpdateUserRequest;
+use App\Models\User;
 
-final readonly class UpdateUserDto
+class UpdateUserDto
 {
     public function __construct(
+        public User $actor,
         public string $name,
         public string $email,
         public string $role,
         public bool $active,
-        public ?int $teacherId = null,
+        public ?int $teacherId = null
     ) {}
 
-    public static function fromRequest(FormRequest $request): self
+    public static function fromRequest(UpdateUserRequest $request): UpdateUserDto
     {
         $data = $request->validated();
         $role = $data['role'];
 
-        return new self($data['name'], $data['email'], $role, (bool) $data['active'], $role === 'docente' ? (int) $data['teacher_id'] : null);
-    }
-
-    public function attributes(): array
-    {
-        return ['name' => $this->name, 'email' => $this->email, 'role' => $this->role, 'active' => $this->active, 'teacher_id' => $this->teacherId];
+        return new UpdateUserDto(
+            actor: $request->user(),
+            name: $data['name'],
+            email: $data['email'],
+            role: $role,
+            active: (bool) $data['active'],
+            teacherId: $role === 'docente' ? (int) $data['teacher_id'] : null
+        );
     }
 }

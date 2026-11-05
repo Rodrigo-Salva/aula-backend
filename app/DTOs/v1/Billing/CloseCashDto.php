@@ -1,14 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\DTOs\v1\Billing;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\API\v1\Billing\CloseCashRequest;
 
-final readonly class CloseCashDto
+class CloseCashDto
 {
     public function __construct(public string $closedOn, public int $userId, public ?string $note = null) {}
 
-    public static function fromRequest(FormRequest $request): self
+    public static function fromRequest(CloseCashRequest $request): self
     {
         $data = $request->validated();
 

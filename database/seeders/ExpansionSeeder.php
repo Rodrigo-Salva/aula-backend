@@ -53,7 +53,7 @@ class ExpansionSeeder extends Seeder
             }
             $charge = Charge::firstOrCreate(['enrollment_id' => $enrollment->id, 'concept' => 'Pensión de demostración', 'due_on' => '2026-11-10'], ['amount_cents' => 25000]);
             if (! $charge->payments()->exists() && ! $charge->cancelled_at) {
-                app(RegisterPaymentAction::class)->execute($charge, RegisterPaymentDto::fromArray(['amount' => '100.00', 'paid_on' => now()->toDateString(), 'method' => 'Efectivo', 'reference' => 'Ejemplo ficticio', 'request_id' => '3df123c5-3950-4207-9476-314c3d20508c'], $admin->id));
+                (new RegisterPaymentAction($charge))->execute(RegisterPaymentDto::fromArray(['amount' => '100.00', 'paid_on' => now()->toDateString(), 'method' => 'Efectivo', 'reference' => 'Ejemplo ficticio', 'request_id' => '3df123c5-3950-4207-9476-314c3d20508c'], $admin->id));
             }
         });
     }

@@ -1,11 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\DTOs\v1\Student;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\API\v1\Student\StudentRequest;
 
 /** Datos de un alumno, para crearlo o editarlo. */
-final readonly class StudentDto
+class UpdateStudentDto
 {
     public function __construct(
         public string $document,
@@ -19,7 +21,7 @@ final readonly class StudentDto
         public ?string $address = null,
     ) {}
 
-    public static function fromRequest(FormRequest $request): self
+    public static function fromRequest(StudentRequest $request): self
     {
         $data = $request->validated();
 
@@ -28,14 +30,5 @@ final readonly class StudentDto
             $data['guardian_name'], $data['guardian_phone'], (bool) $data['active'],
             $data['guardian_email'] ?? null, $data['address'] ?? null,
         );
-    }
-
-    public function attributes(): array
-    {
-        return [
-            'document' => $this->document, 'first_name' => $this->firstName, 'last_name' => $this->lastName,
-            'birth_date' => $this->birthDate, 'guardian_name' => $this->guardianName, 'guardian_phone' => $this->guardianPhone,
-            'guardian_email' => $this->guardianEmail, 'address' => $this->address, 'active' => $this->active,
-        ];
     }
 }

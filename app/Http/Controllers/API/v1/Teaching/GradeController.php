@@ -4,13 +4,13 @@ namespace App\Http\Controllers\API\v1\Teaching;
 
 use App\Actions\v1\Grade\SaveGradesAction;
 use App\DTOs\v1\Grade\SaveGradesDto;
-use App\Http\Controllers\API\v1\Helpers\ApiResponse;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\API\v1\Grade\SaveGradesRequest;
 use App\Http\Resources\v1\AcademicTermResource;
 use App\Http\Resources\v1\ClassroomResource;
 use App\Http\Resources\v1\EnrollmentResource;
 use App\Models\Enrollment;
+use App\Models\Grade;
 use App\Services\GradeSheet;
 use App\Services\TeachingAccess;
 use Illuminate\Http\JsonResponse;
@@ -40,11 +40,9 @@ class GradeController extends Controller
         ]]);
     }
 
-    public function store(SaveGradesRequest $request, SaveGradesAction $action): JsonResponse
+    public function store(SaveGradesRequest $request): JsonResponse
     {
-        $action->execute(SaveGradesDto::fromRequest($request));
-
-        return ApiResponse::createResponse()->withMessage('Calificaciones guardadas.')->build();
+        return (new SaveGradesAction(new Grade))->execute(SaveGradesDto::fromRequest($request));
     }
 
     /** Libreta: las familias solo ven los bimestres publicados. */

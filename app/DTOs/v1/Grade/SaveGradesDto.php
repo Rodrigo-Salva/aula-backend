@@ -1,11 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\DTOs\v1\Grade;
 
+use App\Http\Requests\API\v1\Grade\SaveGradesRequest;
 use App\Models\User;
-use Illuminate\Foundation\Http\FormRequest;
 
-final readonly class SaveGradesDto
+class SaveGradesDto
 {
     /**
      * @param  array<int, array{mark?: ?string, comment?: ?string}>  $rows  indexadas por id de matrícula
@@ -18,7 +20,7 @@ final readonly class SaveGradesDto
         public array $rows,
     ) {}
 
-    public static function fromRequest(FormRequest $request): self
+    public static function fromRequest(SaveGradesRequest $request): self
     {
         $data = $request->validated();
 

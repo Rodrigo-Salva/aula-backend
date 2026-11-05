@@ -39,9 +39,9 @@ class EnrollmentController extends Controller implements HasMiddleware
         return EnrollmentResource::collection($this->query($request)->paginate($this->perPage($request, 12))->withQueryString());
     }
 
-    public function store(StoreEnrollmentRequest $request, EnrollStudentAction $action): EnrollmentResource
+    public function store(StoreEnrollmentRequest $request): JsonResponse
     {
-        return new EnrollmentResource($action->execute(EnrollStudentDto::fromRequest($request))->load(['student', 'academicYear', 'classroom']));
+        return (new EnrollStudentAction(new Enrollment))->execute(EnrollStudentDto::fromRequest($request));
     }
 
     /** Constancia de matrícula: incluye los documentos obligatorios que aún faltan. */
@@ -55,11 +55,9 @@ class EnrollmentController extends Controller implements HasMiddleware
         )]);
     }
 
-    public function update(UpdateEnrollmentRequest $request, Enrollment $enrollment, ChangeEnrollmentStatusAction $action): EnrollmentResource
+    public function update(UpdateEnrollmentRequest $request, Enrollment $enrollment): JsonResponse
     {
-        $action->execute($enrollment, ChangeEnrollmentStatusDto::fromRequest($request));
-
-        return new EnrollmentResource($enrollment->refresh()->load(['student', 'academicYear', 'classroom']));
+        return (new ChangeEnrollmentStatusAction($enrollment))->execute(ChangeEnrollmentStatusDto::fromRequest($request));
     }
 
     public function export(Request $request)

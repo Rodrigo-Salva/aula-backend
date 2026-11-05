@@ -2,8 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Actions\v1\Enrollment\EnrollStudentAction;
-use App\DTOs\v1\Enrollment\EnrollStudentDto;
 use App\Models\AcademicYear;
 use App\Models\AuditLog;
 use App\Models\Classroom;
@@ -95,7 +93,7 @@ class AccessManagementTest extends TestCase
         $room->courses()->attach([$course->id, $privateCourse->id]);
         $lesson = Lesson::create(['classroom_id' => $room->id, 'course_id' => $course->id, 'teacher_id' => $teacher->id, 'weekday' => 1, 'starts_at' => '08:00', 'ends_at' => '09:00']);
         $student = Student::create(['document' => '12345678', 'first_name' => 'Ana', 'last_name' => 'Prueba', 'birth_date' => '2016-01-01', 'guardian_name' => 'Familia', 'guardian_phone' => '999999999', 'active' => true]);
-        $enrollment = app(EnrollStudentAction::class)->execute(EnrollStudentDto::fromArray(['student_id' => $student->id, 'classroom_id' => $room->id], $user->id));
+        $enrollment = $this->enrollStudent(['student_id' => $student->id, 'classroom_id' => $room->id], $user->id);
         $this->asUser($user);
         $courses = $this->getJson('/api/v1/grades?classroom_id='.$room->id)->assertOk()->json('data.classroom.courses.*.name');
         $this->assertSame(['Matemática'], $courses);

@@ -4,12 +4,12 @@ namespace App\Http\Controllers\API\v1\Enrollment;
 
 use App\Actions\v1\Promotion\RenewEnrollmentsAction;
 use App\DTOs\v1\Promotion\RenewEnrollmentsDto;
-use App\Http\Controllers\API\v1\Helpers\ApiResponse;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\API\v1\Promotion\RenewEnrollmentsRequest;
 use App\Http\Resources\v1\ClassroomResource;
 use App\Http\Resources\v1\EnrollmentResource;
 use App\Models\Classroom;
+use App\Models\Enrollment;
 use App\Services\PromotionRules;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -36,10 +36,8 @@ class PromotionController extends Controller
         ]]);
     }
 
-    public function store(RenewEnrollmentsRequest $request, RenewEnrollmentsAction $action): JsonResponse
+    public function store(RenewEnrollmentsRequest $request): JsonResponse
     {
-        $count = $action->execute(RenewEnrollmentsDto::fromRequest($request));
-
-        return ApiResponse::createResponse()->withStatusCode(201)->withMessage($count.' matrículas renovadas correctamente.')->withData(['renewed' => $count])->build();
+        return (new RenewEnrollmentsAction(new Enrollment))->execute(RenewEnrollmentsDto::fromRequest($request));
     }
 }

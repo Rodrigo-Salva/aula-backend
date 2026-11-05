@@ -1,14 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\DTOs\v1\Term;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\API\v1\Term\ChangeTermStatusRequest;
 
-final readonly class ChangeTermStatusDto
+class ChangeTermStatusDto
 {
     public function __construct(public string $status, public int $userId, public ?string $reason = null) {}
 
-    public static function fromRequest(FormRequest $request): self
+    public static function fromRequest(ChangeTermStatusRequest $request): self
     {
         $data = $request->validated();
 

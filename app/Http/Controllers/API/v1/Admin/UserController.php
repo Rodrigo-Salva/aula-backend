@@ -14,6 +14,7 @@ use App\Http\Requests\API\v1\User\StoreUserRequest;
 use App\Http\Requests\API\v1\User\UpdateUserRequest;
 use App\Http\Resources\v1\UserResource;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 
@@ -38,23 +39,18 @@ class UserController extends Controller implements HasMiddleware
         return new UserResource($user->load(['students', 'teacher']));
     }
 
-    public function store(StoreUserRequest $request, CreateUserAction $action): UserResource
+    public function store(StoreUserRequest $request): JsonResponse
     {
-        return new UserResource($action->execute(CreateUserDto::fromRequest($request))->load(['students', 'teacher']));
+        return (new CreateUserAction(new User))->execute(CreateUserDto::fromRequest($request));
     }
 
-    public function update(UpdateUserRequest $request, User $user, UpdateUserAction $action): UserResource
+    public function update(UpdateUserRequest $request, User $user): JsonResponse
     {
-        $action->execute($request->user(), $user, UpdateUserDto::fromRequest($request));
-
-        return new UserResource($user->refresh()->load(['students', 'teacher']));
+        return (new UpdateUserAction($user))->execute(UpdateUserDto::fromRequest($request));
     }
 
-    public function students(LinkGuardianStudentsRequest $request, User $user, LinkGuardianStudentsAction $action): UserResource
+    public function students(LinkGuardianStudentsRequest $request, User $user): JsonResponse
     {
-        abort_unless($user->role === 'apoderado', 422, 'Solo los apoderados pueden vincular alumnos.');
-        $action->execute($user, LinkGuardianStudentsDto::fromRequest($request));
-
-        return new UserResource($user->refresh()->load('students'));
+        return (new LinkGuardianStudentsAction($user))->execute(LinkGuardianStudentsDto::fromRequest($request));
     }
 }

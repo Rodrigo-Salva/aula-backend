@@ -1,10 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\DTOs\v1\User;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\API\v1\User\StoreUserRequest;
 
-final readonly class CreateUserDto
+class CreateUserDto
 {
     /** @param  int[]  $studentIds  alumnos vinculados (solo para apoderados) */
     public function __construct(
@@ -16,7 +18,7 @@ final readonly class CreateUserDto
         public array $studentIds = [],
     ) {}
 
-    public static function fromRequest(FormRequest $request): self
+    public static function fromRequest(StoreUserRequest $request): self
     {
         $data = $request->validated();
         $role = $data['role'];

@@ -1,11 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\DTOs\v1\Classroom;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\API\v1\Classroom\ClassroomRequest;
 
 /** Datos de una sección, para crearla o editarla. */
-final readonly class ClassroomDto
+class CreateClassroomDto
 {
     /** @param  int[]  $courseIds */
     public function __construct(
@@ -18,7 +20,7 @@ final readonly class ClassroomDto
         public array $courseIds = [],
     ) {}
 
-    public static function fromRequest(FormRequest $request): self
+    public static function fromRequest(ClassroomRequest $request): self
     {
         $data = $request->validated();
 
@@ -26,11 +28,5 @@ final readonly class ClassroomDto
             (int) $data['academic_year_id'], $data['level'], (int) $data['grade'], $data['section'],
             (int) $data['capacity'], $data['tutor'] ?? null, array_map('intval', $data['courses'] ?? []),
         );
-    }
-
-    public function attributes(): array
-    {
-        return ['academic_year_id' => $this->academicYearId, 'level' => $this->level, 'grade' => $this->grade,
-            'section' => $this->section, 'capacity' => $this->capacity, 'tutor' => $this->tutor];
     }
 }

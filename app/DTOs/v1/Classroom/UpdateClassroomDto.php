@@ -1,0 +1,32 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\DTOs\v1\Classroom;
+
+use App\Http\Requests\API\v1\Classroom\ClassroomRequest;
+
+/** Datos de una sección, para crearla o editarla. */
+class UpdateClassroomDto
+{
+    /** @param  int[]  $courseIds */
+    public function __construct(
+        public int $academicYearId,
+        public string $level,
+        public int $grade,
+        public string $section,
+        public int $capacity,
+        public ?string $tutor = null,
+        public array $courseIds = [],
+    ) {}
+
+    public static function fromRequest(ClassroomRequest $request): self
+    {
+        $data = $request->validated();
+
+        return new self(
+            (int) $data['academic_year_id'], $data['level'], (int) $data['grade'], $data['section'],
+            (int) $data['capacity'], $data['tutor'] ?? null, array_map('intval', $data['courses'] ?? []),
+        );
+    }
+}

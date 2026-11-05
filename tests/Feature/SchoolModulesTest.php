@@ -2,10 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Actions\v1\Billing\RegisterPaymentAction;
-use App\Actions\v1\Enrollment\EnrollStudentAction;
-use App\DTOs\v1\Billing\RegisterPaymentDto;
-use App\DTOs\v1\Enrollment\EnrollStudentDto;
 use App\Models\AcademicYear;
 use App\Models\Attendance;
 use App\Models\AuditLog;
@@ -54,7 +50,7 @@ class SchoolModulesTest extends TestCase
         $this->course = Course::create(['name' => 'Matemática']);
         $this->room->courses()->attach($this->course);
         $this->student = $this->newStudent();
-        $this->enrollment = app(EnrollStudentAction::class)->execute(EnrollStudentDto::fromArray(['student_id' => $this->student->id, 'classroom_id' => $this->room->id], $this->admin->id));
+        $this->enrollment = $this->enrollStudent(['student_id' => $this->student->id, 'classroom_id' => $this->room->id], $this->admin->id);
         $this->teacher = Teacher::create(['document' => '12345678', 'name' => 'Docente de prueba', 'active' => true]);
         $this->asUser($this->admin);
     }
@@ -95,7 +91,7 @@ class SchoolModulesTest extends TestCase
     public function test_new_staff_pages_render_with_real_relations(): void
     {
         $charge = $this->charge();
-        $payment = app(RegisterPaymentAction::class)->execute($charge, RegisterPaymentDto::fromArray($this->paymentData(), $this->admin->id));
+        $payment = $this->registerPayment($charge, $this->paymentData(), $this->admin->id);
         Grade::create(['enrollment_id' => $this->enrollment->id, 'course_id' => $this->course->id, 'term' => 1, 'mark' => 'A', 'user_id' => $this->admin->id]);
         Lesson::create($this->lessonData());
         $this->family(); // exercises the user assignment form as well.
@@ -141,7 +137,7 @@ class SchoolModulesTest extends TestCase
     public function test_payment_void_restores_balance_and_paid_charge_cannot_be_cancelled(): void
     {
         $charge = $this->charge();
-        $payment = app(RegisterPaymentAction::class)->execute($charge, RegisterPaymentDto::fromArray($this->paymentData(), $this->admin->id));
+        $payment = $this->registerPayment($charge, $this->paymentData(), $this->admin->id);
         $this->patchJson('/api/v1/charges/'.$charge->id.'/cancel', ['reason' => 'Corrección'])->assertJsonValidationErrors('reason');
         $this->patchJson('/api/v1/payments/'.$payment->id.'/void', ['reason' => 'Pago duplicado'])->assertSuccessful();
         $this->assertSame(10000, $charge->fresh()->balance_cents);
@@ -166,7 +162,7 @@ class SchoolModulesTest extends TestCase
     public function test_transfer_rejects_full_other_grade_and_closed_year(): void
     {
         $target = $this->target();
-        app(EnrollStudentAction::class)->execute(EnrollStudentDto::fromArray(['student_id' => $this->newStudent()->id, 'classroom_id' => $target->id], $this->admin->id));
+        $this->enrollStudent(['student_id' => $this->newStudent()->id, 'classroom_id' => $target->id], $this->admin->id);
         $this->postJson('/api/v1/enrollments/'.$this->enrollment->id.'/transfer', ['classroom_id' => $target->id, 'reason' => 'Cambio'])->assertJsonValidationErrors('classroom_id');
         $other = $this->target(['section' => 'C', 'grade' => 2]);
         $this->postJson('/api/v1/enrollments/'.$this->enrollment->id.'/transfer', ['classroom_id' => $other->id, 'reason' => 'Cambio'])->assertJsonValidationErrors('classroom_id');
@@ -203,7 +199,7 @@ class SchoolModulesTest extends TestCase
         $document = StudentDocument::create(['student_id' => $this->student->id, 'user_id' => $this->admin->id, 'kind' => 'dni', 'original_name' => 'dni.pdf', 'path' => 'private/test.pdf', 'mime' => 'application/pdf']);
         Storage::disk('local')->put($document->path, '%PDF-1.4 test');
         $charge = $this->charge();
-        $payment = app(RegisterPaymentAction::class)->execute($charge, RegisterPaymentDto::fromArray($this->paymentData(), $this->admin->id));
+        $payment = $this->registerPayment($charge, $this->paymentData(), $this->admin->id);
         $family = $this->family();
         $this->asUser($family);
         foreach (['/portal/students', '/portal/students/'.$this->student->id, '/payments/'.$payment->id.'/receipt', '/enrollments/'.$this->enrollment->id.'/report-card', '/students/'.$this->student->id.'/documents', '/documents/'.$document->id.'/download'] as $url) {

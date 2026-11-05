@@ -1,21 +1,40 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Actions\v1\Attendance;
 
 use App\DTOs\v1\Attendance\SaveAttendanceDto;
+use App\Http\Controllers\API\v1\Helpers\ApiResponse;
 use App\Models\Attendance;
 use App\Models\Classroom;
 use App\Services\EnrollmentTimeline;
 use App\Services\TeachingAccess;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /** Registra o corrige la asistencia de una sección en una fecha. */
 class SaveAttendanceAction
 {
-    public function __construct(private EnrollmentTimeline $timeline) {}
+    protected $element;
 
-    public function execute(SaveAttendanceDto $dto): void
+    protected $timeline;
+
+    public function __construct(Attendance $element, ?EnrollmentTimeline $timeline = null)
+    {
+        $this->element = $element;
+        $this->timeline = $timeline ?? app(EnrollmentTimeline::class);
+    }
+
+    public function execute(SaveAttendanceDto $dto): JsonResponse
+    {
+        return $this
+            ->saveAttendance($dto)
+            ->buildResponse();
+    }
+
+    protected function saveAttendance(SaveAttendanceDto $dto): self
     {
         DB::transaction(function () use ($dto) {
             $room = Classroom::lockForUpdate()->findOrFail($dto->classroomId);
@@ -29,9 +48,11 @@ class SaveAttendanceAction
                 $this->saveRow($dto, $room, (int) $enrollmentId, $row);
             }
         }, 3);
+
+        return $this;
     }
 
-    private function saveRow(SaveAttendanceDto $dto, Classroom $room, int $enrollmentId, array $row): void
+    protected function saveRow(SaveAttendanceDto $dto, Classroom $room, int $enrollmentId, array $row): void
     {
         if ($row['status'] === 'excused' && blank($row['note'] ?? null)) {
             $this->fail('Indica un motivo para cada falta justificada.');
@@ -56,7 +77,7 @@ class SaveAttendanceAction
         $existing->update($values);
     }
 
-    private function assertWithinYear(Classroom $room, string $date): void
+    protected function assertWithinYear(Classroom $room, string $date): void
     {
         $year = $room->academicYear;
         if ($date < $year->starts_on->format('Y-m-d') || $date > $year->ends_on->format('Y-m-d')) {
@@ -64,8 +85,15 @@ class SaveAttendanceAction
         }
     }
 
-    private function fail(string $message): never
+    protected function fail(string $message): never
     {
         throw ValidationException::withMessages(['rows' => $message]);
+    }
+
+    protected function buildResponse(): JsonResponse
+    {
+        return ApiResponse::createResponse()
+            ->withMessage(trans('custom.message.save.success', ['name' => trans('custom.attribute.attendance')]))
+            ->build();
     }
 }

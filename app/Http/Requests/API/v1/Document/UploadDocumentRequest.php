@@ -8,10 +8,9 @@ use Illuminate\Validation\Rule;
 
 class UploadDocumentRequest extends FormRequest
 {
-    /** El personal sube para cualquier alumno; un apoderado, solo para los suyos (StudentPolicy::view). */
     public function authorize(): bool
     {
-        return $this->user()->can('view', $this->route('student'));
+        return true;
     }
 
     public function rules(): array

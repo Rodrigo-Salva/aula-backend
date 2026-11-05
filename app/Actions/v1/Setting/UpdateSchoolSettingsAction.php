@@ -1,16 +1,35 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Actions\v1\Setting;
 
 use App\DTOs\v1\Setting\UpdateSchoolSettingsDto;
+use App\Http\Controllers\API\v1\Helpers\ApiResponse;
+use App\Http\Resources\v1\SchoolSettingResource;
 use App\Models\SchoolSetting;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 /** Actualiza la identidad del colegio y su política documental; reemplaza el logo si se envía uno. */
 class UpdateSchoolSettingsAction
 {
-    public function execute(UpdateSchoolSettingsDto $dto): SchoolSetting
+    protected $element;
+
+    public function __construct(SchoolSetting $element)
+    {
+        $this->element = $element;
+    }
+
+    public function execute(UpdateSchoolSettingsDto $dto): JsonResponse
+    {
+        return $this
+            ->updateSettings($dto)
+            ->buildResponse();
+    }
+
+    protected function updateSettings(UpdateSchoolSettingsDto $dto): self
     {
         $current = SchoolSetting::find(1);
         $data = [
@@ -25,12 +44,22 @@ class UpdateSchoolSettingsAction
             $data['logo_path'] = $path;
         }
         try {
-            return DB::transaction(fn () => SchoolSetting::updateOrCreate(['id' => 1], $data));
+            $this->element = DB::transaction(fn () => SchoolSetting::updateOrCreate(['id' => 1], $data));
         } catch (\Throwable $e) {
             if ($path) {
                 Storage::disk('local')->delete($path);
             }
             throw $e;
         }
+
+        return $this;
+    }
+
+    protected function buildResponse(): JsonResponse
+    {
+        return ApiResponse::createResponse()
+            ->withData(new SchoolSettingResource($this->element))
+            ->withMessage(trans('custom.message.update.success', ['name' => trans('custom.attribute.settings')]))
+            ->build();
     }
 }

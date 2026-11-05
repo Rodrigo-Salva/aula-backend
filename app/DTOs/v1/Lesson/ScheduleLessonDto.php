@@ -1,10 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\DTOs\v1\Lesson;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\API\v1\Lesson\ScheduleLessonRequest;
 
-final readonly class ScheduleLessonDto
+class ScheduleLessonDto
 {
     public function __construct(
         public int $classroomId,
@@ -15,16 +17,10 @@ final readonly class ScheduleLessonDto
         public string $endsAt,
     ) {}
 
-    public static function fromRequest(FormRequest $request): self
+    public static function fromRequest(ScheduleLessonRequest $request): self
     {
         $data = $request->validated();
 
         return new self((int) $data['classroom_id'], (int) $data['course_id'], (int) $data['teacher_id'], (int) $data['weekday'], $data['starts_at'], $data['ends_at']);
-    }
-
-    public function attributes(): array
-    {
-        return ['classroom_id' => $this->classroomId, 'course_id' => $this->courseId, 'teacher_id' => $this->teacherId,
-            'weekday' => $this->weekday, 'starts_at' => $this->startsAt, 'ends_at' => $this->endsAt];
     }
 }

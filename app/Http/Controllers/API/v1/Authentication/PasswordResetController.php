@@ -20,7 +20,7 @@ class PasswordResetController extends Controller
     {
         Password::sendResetLink($request->validated() + ['active' => true]);
 
-        return ApiResponse::createResponse()->withStatusCode(202)->withMessage('Si el correo corresponde a una cuenta activa, recibirás un enlace para restablecer tu contraseña.')->build();
+        return ApiResponse::createResponse()->withStatusCode(202)->withMessage(trans('custom.message.password.link'))->build();
     }
 
     public function update(ResetPasswordRequest $request): JsonResponse
@@ -34,6 +34,6 @@ class PasswordResetController extends Controller
             throw ValidationException::withMessages(['email' => 'El enlace no es válido o ha vencido. Solicita uno nuevo.']);
         }
 
-        return ApiResponse::createResponse()->withMessage('Contraseña restablecida. Ya puedes iniciar sesión.')->build();
+        return ApiResponse::createResponse()->withMessage(trans('custom.message.password.reset'))->build();
     }
 }

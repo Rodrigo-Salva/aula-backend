@@ -6,6 +6,7 @@ use App\Actions\v1\Setting\UpdateSchoolSettingsAction;
 use App\DTOs\v1\Setting\UpdateSchoolSettingsDto;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\API\v1\Setting\UpdateSchoolSettingsRequest;
+use App\Http\Resources\v1\SchoolSettingResource;
 use App\Models\SchoolSetting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Storage;
@@ -25,17 +26,15 @@ class SettingController extends Controller
     }
 
     /** Configuración completa (solo administración). */
-    public function show(): JsonResponse
+    public function show(): SchoolSettingResource
     {
-        $school = SchoolSetting::find(1) ?? new SchoolSetting(['name' => 'Colegio', 'accent' => '#25765b']);
-
-        return response()->json(['data' => $this->payload($school)]);
+        return new SchoolSettingResource(SchoolSetting::find(1) ?? new SchoolSetting(['name' => 'Colegio', 'accent' => '#25765b']));
     }
 
     /** Se envía como multipart/form-data cuando incluye `logo`. */
-    public function update(UpdateSchoolSettingsRequest $request, UpdateSchoolSettingsAction $action): JsonResponse
+    public function update(UpdateSchoolSettingsRequest $request): JsonResponse
     {
-        return response()->json(['data' => $this->payload($action->execute(UpdateSchoolSettingsDto::fromRequest($request)))]);
+        return (new UpdateSchoolSettingsAction(SchoolSetting::findOrNew(1)))->execute(UpdateSchoolSettingsDto::fromRequest($request));
     }
 
     public function logo()
@@ -44,14 +43,5 @@ class SettingController extends Controller
         abort_unless($school?->logo_path && Storage::disk('local')->exists($school->logo_path), 404);
 
         return Storage::disk('local')->response($school->logo_path, null, ['Cache-Control' => 'no-cache', 'X-Content-Type-Options' => 'nosniff']);
-    }
-
-    private function payload(SchoolSetting $school): array
-    {
-        return [
-            'name' => $school->name, 'address' => $school->address, 'phone' => $school->phone, 'accent' => $school->accent,
-            'document_policy' => $school->document_policy ?? 'provisional', 'provisional_days' => $school->provisional_days ?? 30,
-            'logo_url' => $school->logo_path ? url('/api/v1/school/logo') : null,
-        ];
     }
 }

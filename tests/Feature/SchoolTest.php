@@ -2,8 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Actions\v1\Enrollment\EnrollStudentAction;
-use App\DTOs\v1\Enrollment\EnrollStudentDto;
 use App\Models\AcademicYear;
 use App\Models\Classroom;
 use App\Models\Course;
@@ -40,7 +38,7 @@ class SchoolTest extends TestCase
 
     private function enroll(User $user, Student $student, Classroom $room): Enrollment
     {
-        return app(EnrollStudentAction::class)->execute(EnrollStudentDto::fromArray(['student_id' => $student->id, 'classroom_id' => $room->id], $user->id));
+        return $this->enrollStudent(['student_id' => $student->id, 'classroom_id' => $room->id], $user->id);
     }
 
     public function test_secretary_cannot_manage_school_configuration_or_users(): void

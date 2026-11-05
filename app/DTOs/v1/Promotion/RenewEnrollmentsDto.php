@@ -1,10 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\DTOs\v1\Promotion;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\API\v1\Promotion\RenewEnrollmentsRequest;
 
-final readonly class RenewEnrollmentsDto
+class RenewEnrollmentsDto
 {
     public function __construct(
         public int $sourceClassroomId,
@@ -13,7 +15,7 @@ final readonly class RenewEnrollmentsDto
         public int $userId,
     ) {}
 
-    public static function fromRequest(FormRequest $request): self
+    public static function fromRequest(RenewEnrollmentsRequest $request): self
     {
         $data = $request->validated();
 

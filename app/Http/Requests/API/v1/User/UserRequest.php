@@ -11,7 +11,7 @@ abstract class UserRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()->can('admin');
+        return true;
     }
 
     /** Usuario editado, o null al crear. */

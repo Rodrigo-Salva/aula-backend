@@ -1,19 +1,37 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Actions\v1\Grade;
 
 use App\DTOs\v1\Grade\SaveGradesDto;
+use App\Http\Controllers\API\v1\Helpers\ApiResponse;
 use App\Models\AcademicTerm;
 use App\Models\Classroom;
 use App\Models\Grade;
 use App\Services\TeachingAccess;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /** Guarda las notas de un curso y bimestre; solo mientras el bimestre está abierto. */
 class SaveGradesAction
 {
-    public function execute(SaveGradesDto $dto): void
+    protected $element;
+
+    public function __construct(Grade $element)
+    {
+        $this->element = $element;
+    }
+
+    public function execute(SaveGradesDto $dto): JsonResponse
+    {
+        return $this
+            ->saveGrades($dto)
+            ->buildResponse();
+    }
+
+    protected function saveGrades(SaveGradesDto $dto): self
     {
         DB::transaction(function () use ($dto) {
             $room = Classroom::lockForUpdate()->findOrFail($dto->classroomId);
@@ -39,5 +57,14 @@ class SaveGradesAction
                 }
             }
         }, 3);
+
+        return $this;
+    }
+
+    protected function buildResponse(): JsonResponse
+    {
+        return ApiResponse::createResponse()
+            ->withMessage(trans('custom.message.save.success', ['name' => trans('custom.attribute.grades')]))
+            ->build();
     }
 }

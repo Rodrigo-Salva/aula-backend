@@ -4,11 +4,13 @@ namespace App\Http\Controllers\API\v1\Academic;
 
 use App\Actions\v1\Year\CreateAcademicYearAction;
 use App\Actions\v1\Year\UpdateAcademicYearAction;
-use App\DTOs\v1\Year\AcademicYearDto;
+use App\DTOs\v1\Year\CreateAcademicYearDto;
+use App\DTOs\v1\Year\UpdateAcademicYearDto;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\API\v1\Year\AcademicYearRequest;
 use App\Http\Resources\v1\AcademicYearResource;
 use App\Models\AcademicYear;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Routing\Controllers\HasMiddleware;
 
 class AcademicYearController extends Controller implements HasMiddleware
@@ -28,13 +30,13 @@ class AcademicYearController extends Controller implements HasMiddleware
         return new AcademicYearResource($year->loadCount('classrooms')->load(['terms', 'documentRequirements']));
     }
 
-    public function store(AcademicYearRequest $request, CreateAcademicYearAction $action): AcademicYearResource
+    public function store(AcademicYearRequest $request): JsonResponse
     {
-        return new AcademicYearResource($action->execute(AcademicYearDto::fromRequest($request))->load('terms'));
+        return (new CreateAcademicYearAction(new AcademicYear))->execute(CreateAcademicYearDto::fromRequest($request));
     }
 
-    public function update(AcademicYearRequest $request, AcademicYear $year, UpdateAcademicYearAction $action): AcademicYearResource
+    public function update(AcademicYearRequest $request, AcademicYear $year): JsonResponse
     {
-        return new AcademicYearResource($action->execute($year, AcademicYearDto::fromRequest($request))->load('terms'));
+        return (new UpdateAcademicYearAction($year))->execute(UpdateAcademicYearDto::fromRequest($request));
     }
 }

@@ -10,7 +10,7 @@ class SaveAttendanceRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()->can('academic');
+        return true;
     }
 
     public function rules(): array

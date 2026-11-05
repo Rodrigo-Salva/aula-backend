@@ -12,6 +12,7 @@ use App\Http\Requests\API\v1\Document\UploadDocumentRequest;
 use App\Http\Resources\v1\StudentDocumentResource;
 use App\Models\Student;
 use App\Models\StudentDocument;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 
@@ -24,9 +25,11 @@ class DocumentController extends Controller
         return StudentDocumentResource::collection($student->documents()->with('reviewer')->latest('id')->get());
     }
 
-    public function store(UploadDocumentRequest $request, Student $student, UploadDocumentAction $action): StudentDocumentResource
+    public function store(UploadDocumentRequest $request, Student $student): JsonResponse
     {
-        return new StudentDocumentResource($action->execute($student, UploadDocumentDto::fromRequest($request)));
+        Gate::authorize('view', $student);
+
+        return (new UploadDocumentAction(new StudentDocument))->execute(UploadDocumentDto::fromRequest($request));
     }
 
     public function download(StudentDocument $document)
@@ -37,10 +40,8 @@ class DocumentController extends Controller
         return Storage::disk('local')->download($document->path, $document->original_name, ['X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store']);
     }
 
-    public function review(ReviewDocumentRequest $request, StudentDocument $document, ReviewDocumentAction $action): StudentDocumentResource
+    public function review(ReviewDocumentRequest $request, StudentDocument $document): JsonResponse
     {
-        $action->execute($document, ReviewDocumentDto::fromRequest($request));
-
-        return new StudentDocumentResource($document->refresh()->load('reviewer'));
+        return (new ReviewDocumentAction($document))->execute(ReviewDocumentDto::fromRequest($request));
     }
 }

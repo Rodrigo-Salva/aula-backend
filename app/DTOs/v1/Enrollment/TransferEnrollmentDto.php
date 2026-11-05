@@ -1,14 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\DTOs\v1\Enrollment;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\API\v1\Enrollment\TransferEnrollmentRequest;
 
-final readonly class TransferEnrollmentDto
+class TransferEnrollmentDto
 {
     public function __construct(public int $targetClassroomId, public string $reason, public int $userId) {}
 
-    public static function fromRequest(FormRequest $request): self
+    public static function fromRequest(TransferEnrollmentRequest $request): self
     {
         $data = $request->validated();
 

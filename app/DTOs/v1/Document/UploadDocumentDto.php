@@ -1,16 +1,29 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\DTOs\v1\Document;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\API\v1\Document\UploadDocumentRequest;
+use App\Models\Student;
 use Illuminate\Http\UploadedFile;
 
-final readonly class UploadDocumentDto
+class UploadDocumentDto
 {
-    public function __construct(public string $kind, public UploadedFile $file, public int $userId) {}
+    public function __construct(
+        public Student $student,
+        public string $kind,
+        public UploadedFile $file,
+        public int $userId
+    ) {}
 
-    public static function fromRequest(FormRequest $request): self
+    public static function fromRequest(UploadDocumentRequest $request): UploadDocumentDto
     {
-        return new self($request->validated()['kind'], $request->file('file'), $request->user()->id);
+        return new UploadDocumentDto(
+            student: $request->route('student'),
+            kind: $request->validated('kind'),
+            file: $request->file('file'),
+            userId: $request->user()->id
+        );
     }
 }

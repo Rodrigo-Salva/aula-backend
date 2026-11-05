@@ -4,11 +4,13 @@ namespace App\Http\Controllers\API\v1\Student;
 
 use App\Actions\v1\Student\CreateStudentAction;
 use App\Actions\v1\Student\UpdateStudentAction;
-use App\DTOs\v1\Student\StudentDto;
+use App\DTOs\v1\Student\CreateStudentDto;
+use App\DTOs\v1\Student\UpdateStudentDto;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\API\v1\Student\StudentRequest;
 use App\Http\Resources\v1\StudentResource;
 use App\Models\Student;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 
@@ -34,13 +36,13 @@ class StudentController extends Controller implements HasMiddleware
         return new StudentResource($student->load(['documents', 'enrollments.academicYear', 'enrollments.classroom']));
     }
 
-    public function store(StudentRequest $request, CreateStudentAction $action): StudentResource
+    public function store(StudentRequest $request): JsonResponse
     {
-        return new StudentResource($action->execute(StudentDto::fromRequest($request)));
+        return (new CreateStudentAction(new Student))->execute(CreateStudentDto::fromRequest($request));
     }
 
-    public function update(StudentRequest $request, Student $student, UpdateStudentAction $action): StudentResource
+    public function update(StudentRequest $request, Student $student): JsonResponse
     {
-        return new StudentResource($action->execute($student, StudentDto::fromRequest($request)));
+        return (new UpdateStudentAction($student))->execute(UpdateStudentDto::fromRequest($request));
     }
 }

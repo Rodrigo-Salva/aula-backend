@@ -4,11 +4,11 @@ namespace App\Http\Controllers\API\v1\Teaching;
 
 use App\Actions\v1\Attendance\SaveAttendanceAction;
 use App\DTOs\v1\Attendance\SaveAttendanceDto;
-use App\Http\Controllers\API\v1\Helpers\ApiResponse;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\API\v1\Attendance\SaveAttendanceRequest;
 use App\Http\Resources\v1\ClassroomResource;
 use App\Http\Resources\v1\EnrollmentResource;
+use App\Models\Attendance;
 use App\Models\Classroom;
 use App\Services\EnrollmentTimeline;
 use App\Services\TeachingAccess;
@@ -35,10 +35,8 @@ class AttendanceController extends Controller
         ]]);
     }
 
-    public function store(SaveAttendanceRequest $request, SaveAttendanceAction $action): JsonResponse
+    public function store(SaveAttendanceRequest $request): JsonResponse
     {
-        $action->execute(SaveAttendanceDto::fromRequest($request));
-
-        return ApiResponse::createResponse()->withMessage('Asistencia guardada.')->build();
+        return (new SaveAttendanceAction(new Attendance))->execute(SaveAttendanceDto::fromRequest($request));
     }
 }

@@ -1,11 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\DTOs\v1\Setting;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\API\v1\Setting\UpdateSchoolSettingsRequest;
 use Illuminate\Http\UploadedFile;
 
-final readonly class UpdateSchoolSettingsDto
+class UpdateSchoolSettingsDto
 {
     public function __construct(
         public string $name,
@@ -17,7 +19,7 @@ final readonly class UpdateSchoolSettingsDto
         public ?UploadedFile $logo = null,
     ) {}
 
-    public static function fromRequest(FormRequest $request): self
+    public static function fromRequest(UpdateSchoolSettingsRequest $request): self
     {
         $data = $request->validated();
 

@@ -14,6 +14,7 @@ use App\DTOs\v1\Enrollment\ChangeEnrollmentStatusDto;
 use App\DTOs\v1\Enrollment\EnrollStudentDto;
 use App\Models\AcademicYear;
 use App\Models\Classroom;
+use App\Models\Enrollment;
 use App\Models\Student;
 use App\Models\User;
 use Illuminate\Contracts\Console\Kernel;
@@ -27,16 +28,16 @@ try {
     $room = Classroom::create(['academic_year_id' => $year->id, 'level' => 'Primaria', 'grade' => 1, 'section' => 'QA', 'capacity' => 1]);
     $student = Student::create(['document' => 'QA'.bin2hex(random_bytes(5)), 'first_name' => 'Prueba', 'last_name' => 'Temporal', 'birth_date' => '2016-01-01', 'guardian_name' => 'Prueba', 'guardian_phone' => '000000000', 'active' => true]);
     $data = ['student_id' => $student->id, 'classroom_id' => $room->id];
-    $enroll = app(EnrollStudentAction::class);
-    $enrollment = $enroll->execute(EnrollStudentDto::fromArray($data, $user->id));
+    $enroll = new EnrollStudentAction(new Enrollment);
+    $enroll->execute(EnrollStudentDto::fromArray($data, $user->id));
+    $enrollment = $enroll->getElement();
     try {
-        $enroll->execute(EnrollStudentDto::fromArray($data, $user->id));
+        (new EnrollStudentAction(new Enrollment))->execute(EnrollStudentDto::fromArray($data, $user->id));
         throw new RuntimeException('Se permitió un duplicado.');
     } catch (ValidationException $expected) {
     }
-    $change = app(ChangeEnrollmentStatusAction::class);
-    $change->execute($enrollment, new ChangeEnrollmentStatusDto('cancelled', 'Comprobación temporal'));
-    $change->execute($enrollment, new ChangeEnrollmentStatusDto('active'));
+    (new ChangeEnrollmentStatusAction($enrollment))->execute(new ChangeEnrollmentStatusDto('cancelled', 'Comprobación temporal'));
+    (new ChangeEnrollmentStatusAction($enrollment))->execute(new ChangeEnrollmentStatusDto('active'));
     if ($enrollment->fresh()->status !== 'active') {
         throw new RuntimeException('Falló la reactivación.');
     }

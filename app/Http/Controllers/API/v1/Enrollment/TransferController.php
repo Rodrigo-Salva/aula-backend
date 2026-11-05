@@ -7,9 +7,9 @@ use App\DTOs\v1\Enrollment\TransferEnrollmentDto;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\API\v1\Enrollment\TransferEnrollmentRequest;
 use App\Http\Resources\v1\ClassroomResource;
-use App\Http\Resources\v1\EnrollmentResource;
 use App\Models\Classroom;
 use App\Models\Enrollment;
+use Illuminate\Http\JsonResponse;
 
 class TransferController extends Controller
 {
@@ -23,10 +23,8 @@ class TransferController extends Controller
         return ClassroomResource::collection($rooms);
     }
 
-    public function store(TransferEnrollmentRequest $request, Enrollment $enrollment, TransferEnrollmentAction $action): EnrollmentResource
+    public function store(TransferEnrollmentRequest $request, Enrollment $enrollment): JsonResponse
     {
-        $action->execute($enrollment, TransferEnrollmentDto::fromRequest($request));
-
-        return new EnrollmentResource($enrollment->refresh()->load(['student', 'classroom', 'transfers.fromClassroom', 'transfers.toClassroom']));
+        return (new TransferEnrollmentAction($enrollment))->execute(TransferEnrollmentDto::fromRequest($request));
     }
 }

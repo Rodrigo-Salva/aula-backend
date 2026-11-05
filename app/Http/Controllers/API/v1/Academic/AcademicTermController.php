@@ -12,6 +12,7 @@ use App\Http\Requests\API\v1\Term\UpdateTermDatesRequest;
 use App\Http\Resources\v1\AcademicTermResource;
 use App\Models\AcademicTerm;
 use App\Models\AcademicYear;
+use Illuminate\Http\JsonResponse;
 
 class AcademicTermController extends Controller
 {
@@ -20,17 +21,13 @@ class AcademicTermController extends Controller
         return AcademicTermResource::collection($year->terms()->get());
     }
 
-    public function updateDates(UpdateTermDatesRequest $request, AcademicTerm $term, UpdateTermDatesAction $action): AcademicTermResource
+    public function updateDates(UpdateTermDatesRequest $request, AcademicTerm $term): JsonResponse
     {
-        $action->execute($term, UpdateTermDatesDto::fromRequest($request));
-
-        return new AcademicTermResource($term->refresh());
+        return (new UpdateTermDatesAction($term))->execute(UpdateTermDatesDto::fromRequest($request));
     }
 
-    public function status(ChangeTermStatusRequest $request, AcademicTerm $term, ChangeTermStatusAction $action): AcademicTermResource
+    public function status(ChangeTermStatusRequest $request, AcademicTerm $term): JsonResponse
     {
-        $action->execute($term, ChangeTermStatusDto::fromRequest($request));
-
-        return new AcademicTermResource($term->refresh());
+        return (new ChangeTermStatusAction($term))->execute(ChangeTermStatusDto::fromRequest($request));
     }
 }

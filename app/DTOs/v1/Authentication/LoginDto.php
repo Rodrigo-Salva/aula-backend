@@ -1,14 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\DTOs\v1\Authentication;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\API\v1\Authentication\LoginRequest;
 
-final readonly class LoginDto
+class LoginDto
 {
     public function __construct(public string $email, public string $password, public ?string $deviceName = null) {}
 
-    public static function fromRequest(FormRequest $request): self
+    public static function fromRequest(LoginRequest $request): self
     {
         $data = $request->validated();
 

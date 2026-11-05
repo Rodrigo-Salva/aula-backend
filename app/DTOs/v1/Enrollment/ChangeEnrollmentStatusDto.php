@@ -1,14 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\DTOs\v1\Enrollment;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\API\v1\Enrollment\UpdateEnrollmentRequest;
 
-final readonly class ChangeEnrollmentStatusDto
+class ChangeEnrollmentStatusDto
 {
     public function __construct(public string $status, public ?string $reason = null) {}
 
-    public static function fromRequest(FormRequest $request): self
+    public static function fromRequest(UpdateEnrollmentRequest $request): self
     {
         $data = $request->validated();
 

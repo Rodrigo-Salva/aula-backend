@@ -26,15 +26,15 @@ class LessonController extends Controller
         return LessonResource::collection($lessons);
     }
 
-    public function store(ScheduleLessonRequest $request, ScheduleLessonAction $action): LessonResource
+    public function store(ScheduleLessonRequest $request): JsonResponse
     {
-        return new LessonResource($action->execute(ScheduleLessonDto::fromRequest($request))->load(['teacher', 'course', 'classroom']));
+        return (new ScheduleLessonAction(new Lesson))->execute(ScheduleLessonDto::fromRequest($request));
     }
 
     public function destroy(Lesson $lesson): JsonResponse
     {
         DB::transaction(fn () => $lesson->delete());
 
-        return ApiResponse::createResponse()->withMessage('Clase retirada del horario.')->build();
+        return ApiResponse::createResponse()->withMessage(trans('custom.message.delete.success', ['name' => trans('custom.attribute.lesson')]))->build();
     }
 }

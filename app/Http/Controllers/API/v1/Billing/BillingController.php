@@ -13,7 +13,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\API\v1\Billing\CreateChargesRequest;
 use App\Http\Requests\API\v1\Billing\ReasonRequest;
 use App\Http\Requests\API\v1\Billing\RegisterPaymentRequest;
-use App\Http\Resources\v1\ChargeResource;
 use App\Http\Resources\v1\EnrollmentResource;
 use App\Http\Resources\v1\PaymentResource;
 use App\Models\Charge;
@@ -41,18 +40,14 @@ class BillingController extends Controller
         return new EnrollmentResource($enrollment->load(['student', 'academicYear', 'classroom', 'charges' => fn ($q) => $q->orderBy('due_on'), 'charges.payments.user']));
     }
 
-    public function store(CreateChargesRequest $request, CreateChargesAction $action): JsonResponse
+    public function store(CreateChargesRequest $request): JsonResponse
     {
-        $dto = CreateChargesDto::fromRequest($request);
-        $action->execute($dto);
-        $charges = Charge::with('payments')->where('enrollment_id', $dto->enrollmentId)->where('concept', $dto->concept)->orderBy('due_on')->get();
-
-        return ChargeResource::collection($charges)->response()->setStatusCode(201);
+        return (new CreateChargesAction(new Charge))->execute(CreateChargesDto::fromRequest($request));
     }
 
-    public function pay(RegisterPaymentRequest $request, Charge $charge, RegisterPaymentAction $action): PaymentResource
+    public function pay(RegisterPaymentRequest $request, Charge $charge): JsonResponse
     {
-        return new PaymentResource($action->execute($charge, RegisterPaymentDto::fromRequest($request)));
+        return (new RegisterPaymentAction($charge))->execute(RegisterPaymentDto::fromRequest($request));
     }
 
     /** Recibo: el personal ve cualquiera; una familia, solo los de sus alumnos. */
@@ -64,17 +59,13 @@ class BillingController extends Controller
         return new PaymentResource($payment);
     }
 
-    public function void(ReasonRequest $request, Payment $payment, VoidPaymentAction $action): PaymentResource
+    public function void(ReasonRequest $request, Payment $payment): JsonResponse
     {
-        $action->execute($payment, ReasonDto::fromRequest($request));
-
-        return new PaymentResource($payment->refresh());
+        return (new VoidPaymentAction($payment))->execute(ReasonDto::fromRequest($request));
     }
 
-    public function cancel(ReasonRequest $request, Charge $charge, CancelChargeAction $action): ChargeResource
+    public function cancel(ReasonRequest $request, Charge $charge): JsonResponse
     {
-        $action->execute($charge, ReasonDto::fromRequest($request));
-
-        return new ChargeResource($charge->refresh()->load('payments'));
+        return (new CancelChargeAction($charge))->execute(ReasonDto::fromRequest($request));
     }
 }

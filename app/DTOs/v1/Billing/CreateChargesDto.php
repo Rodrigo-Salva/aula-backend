@@ -1,10 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\DTOs\v1\Billing;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\API\v1\Billing\CreateChargesRequest;
 
-final readonly class CreateChargesDto
+class CreateChargesDto
 {
     public function __construct(
         public int $enrollmentId,
@@ -14,7 +16,7 @@ final readonly class CreateChargesDto
         public int $installments,
     ) {}
 
-    public static function fromRequest(FormRequest $request): self
+    public static function fromRequest(CreateChargesRequest $request): self
     {
         $data = $request->validated();
 

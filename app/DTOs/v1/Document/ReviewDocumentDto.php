@@ -1,14 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\DTOs\v1\Document;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\API\v1\Document\ReviewDocumentRequest;
 
-final readonly class ReviewDocumentDto
+class ReviewDocumentDto
 {
     public function __construct(public string $status, public int $reviewerId, public ?string $note = null) {}
 
-    public static function fromRequest(FormRequest $request): self
+    public static function fromRequest(ReviewDocumentRequest $request): self
     {
         $data = $request->validated();
 

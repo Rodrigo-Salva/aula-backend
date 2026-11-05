@@ -8,7 +8,7 @@ class StoreEnrollmentRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()->can('staff');
+        return true;
     }
 
     public function rules(): array
