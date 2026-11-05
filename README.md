@@ -133,11 +133,11 @@ La aplicación está preparada para un servidor PHP/MySQL; dominio, alojamiento 
 
 Misma organización que la API del CRM: cada capa tiene su carpeta `v1` y un subdirectorio por módulo (Authentication, Student, Enrollment, Billing, Academic, Teaching, Document, Portal, Admin...).
 
-- `app/Http/Controllers/API/v1/<Módulo>`: delgados. Reciben un request validado, llaman a una Action y responden con un Resource o con `ApiResponse`. Los de recurso autorizan con su Policy (`HasMiddleware` + `Controller::authorizeResource`).
-- `app/Http/Requests/API/v1/<Módulo>`: validación y autorización de formularios, un request por caso de uso.
-- `app/DTOs/v1/<Módulo>`: objetos inmutables con los datos ya validados (`fromRequest`, y `fromArray` donde se usa desde seeders o pruebas).
-- `app/Actions/v1/<Módulo>`: un caso de uso por clase (`EnrollStudentAction`, `RegisterPaymentAction`, `SaveAttendanceAction`...). Contienen la regla de negocio y la transacción; devuelven datos o lanzan `ValidationException`, nunca respuestas HTTP.
-- `app/Http/Resources/v1`: formato JSON de cada recurso (`ModelResource` es la base común).
+- `app/Http/Controllers/API/v1/<Módulo>`: delgados. Reciben un request validado y lo delegan: `(new CreateStudentAction(new Student))->execute(CreateStudentDto::fromRequest($request))`. Los de recurso autorizan con su Policy (`HasMiddleware` + `Controller::authorizeResource`). `Helpers/ApiResponse` construye las respuestas de mensaje.
+- `app/Http/Requests/API/v1/<Módulo>`: reglas de validación. La autorización la deciden las rutas (`can:staff`, `can:admin`...) y las Policies, no el request.
+- `app/DTOs/v1/<Módulo>`: objetos con los datos ya validados. Un DTO de alta y otro de edición por entidad (`CreateStudentDto`, `UpdateStudentDto`), con `fromRequest(<Request concreto>)`.
+- `app/Actions/v1/<Módulo>`: un caso de uso por clase. Reciben el modelo en el constructor, `execute(Dto)` encadena los pasos y devuelve el `JsonResponse` (`ApiResponse` + Resource + mensaje de `lang/es/custom.php`). Las que se usan fuera de HTTP (seeders, scripts, pruebas) exponen además `getElement()` o `getPayment()`.
+- `app/Http/Resources/v1`: una clase explícita por recurso, con `whenLoaded` y `whenCounted` para las relaciones.
 - `app/Policies/v1`, `app/Providers/AuthorizationServiceProvider.php`: una Policy por recurso (registradas en el proveedor) y gates de rol (`admin`, `staff`, `academic`, `family`).
 - `app/Services`: lógica compartida y de consulta que no es un caso de uso (`EnrollmentTimeline`, `DocumentCompliance`, `ClassroomCapacity`, `CashClosingService`, `GradeSheet`, `PromotionRules`, `StudentCsvParser`, `SchoolBackup`...).
 - `app/Support`, `app/Exports`: utilidades sin dominio (`Csv` seguro ante fórmulas, `Money`) y plantillas de exportación.

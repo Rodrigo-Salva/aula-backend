@@ -7,13 +7,13 @@ Base: `/api/v1`. Todas las respuestas son JSON (salvo descargas de archivos y CS
 **Autenticación.** `POST /auth/login` devuelve un token. Envíalo en cada petición:
 `Authorization: Bearer <token>`. Los tokens expiran a los `SANCTUM_TOKEN_EXPIRATION` minutos (720 por defecto), se revocan al cerrar sesión, cambiar o restablecer la contraseña y al desactivar la cuenta.
 
-**Formato.** Un recurso se devuelve como `{ "data": { ... } }` y una lista como `{ "data": [ ... ], "links": {...}, "meta": {...} }` (paginada con `?page=` y `?per_page=`, máximo 100). Las respuestas que solo confirman una operación llevan `{ "message": "...", "data"?: {...} }` (p. ej. `data.imported`, `data.renewed`). Las fechas salen como `YYYY-MM-DD`; los importes, en centavos (`*_cents`).
+**Formato.** Las operaciones de escritura devuelven `{ "message": "...", "data": { ... } }`; una consulta de un recurso, `{ "data": { ... } }` y una lista como `{ "data": [ ... ], "links": {...}, "meta": {...} }` (paginada con `?page=` y `?per_page=`, máximo 100). Las respuestas que solo confirman una operación llevan `{ "message": "...", "data"?: {...} }` (p. ej. `data.imported`, `data.renewed`). Las fechas salen como `YYYY-MM-DD`; los importes, en centavos (`*_cents`).
 
 **Códigos.**
 
 | Código | Significado |
 | --- | --- |
-| 200 / 201 | Correcto / creado |
+| 200 | Correcto (también al crear: la respuesta incluye `message` y el recurso en `data`) |
 | 401 | Falta el token o no es válido |
 | 403 | Sin permiso, o cuenta desactivada |
 | 404 | No existe |
