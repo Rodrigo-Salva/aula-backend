@@ -35,7 +35,7 @@ class GradeController extends Controller
 
     public function report(Request $request, Enrollment $enrollment)
     {
-        Gate::authorize('read-student', $enrollment->student);
+        Gate::authorize('view', $enrollment->student);
         $enrollment->load(['student', 'academicYear.terms', 'classroom.courses', 'grades.course', 'attendances']);
         $visibleTerms = $this->grades->applyVisibility($enrollment, $request->user());
 

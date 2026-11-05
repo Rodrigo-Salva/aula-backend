@@ -16,7 +16,7 @@ class PortalController extends Controller
 
     public function show(Student $student)
     {
-        Gate::authorize('read-student', $student);
+        Gate::authorize('view', $student);
         $student->load(['enrollments' => fn ($q) => $q->latest(), 'enrollments.academicYear', 'enrollments.classroom.lessons.course', 'enrollments.classroom.lessons.teacher', 'enrollments.charges.payments', 'enrollments.grades.course']);
         $attendance = Attendance::with('classroom', 'enrollment.academicYear')->whereHas('enrollment', fn ($q) => $q->where('student_id', $student->id))->orderByDesc('on_date')->paginate(20);
 

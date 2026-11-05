@@ -49,7 +49,7 @@ class BillingController extends Controller
     public function receipt(Payment $payment)
     {
         $payment->load(['charge.enrollment.student', 'charge.enrollment.academicYear', 'user']);
-        Gate::authorize('read-student', $payment->charge->enrollment->student);
+        Gate::authorize('view', $payment->charge->enrollment->student);
 
         return view('billing.receipt', compact('payment'));
     }

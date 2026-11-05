@@ -22,7 +22,6 @@ use App\Models\Teacher;
 use App\Models\User;
 use App\Observers\AuditObserver;
 use Illuminate\Pagination\Paginator;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -42,11 +41,6 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        Gate::define('admin', fn (User $user) => $user->role === 'admin');
-        Gate::define('staff', fn (User $user) => in_array($user->role, ['admin', 'secretaria'], true));
-        Gate::define('academic', fn (User $user) => in_array($user->role, ['admin', 'secretaria', 'docente'], true));
-        Gate::define('family', fn (User $user) => $user->role === 'apoderado');
-        Gate::define('read-student', fn (User $user, Student $student) => in_array($user->role, ['admin', 'secretaria'], true) || ($user->role === 'apoderado' && $user->students()->whereKey($student->id)->exists()));
         foreach ([User::class, Student::class, AcademicYear::class, AcademicTerm::class, DocumentRequirement::class, Classroom::class, Course::class, Enrollment::class, Charge::class, Payment::class, CashClosing::class, StudentDocument::class, EnrollmentTransfer::class, Teacher::class, Lesson::class, Attendance::class, Grade::class, SchoolSetting::class] as $model) {
             $model::observe(AuditObserver::class);
         }

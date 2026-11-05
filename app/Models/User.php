@@ -24,6 +24,12 @@ class User extends Authenticatable
         $this->notify(new ResetPasswordNotification($token));
     }
 
+    /** Administración o secretaría. */
+    public function isStaff(): bool
+    {
+        return in_array($this->role, ['admin', 'secretaria'], true);
+    }
+
     public function students()
     {
         return $this->belongsToMany(Student::class, 'guardian_student');

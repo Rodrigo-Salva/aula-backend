@@ -15,7 +15,7 @@ class DocumentController extends Controller
 {
     public function index(Student $student)
     {
-        Gate::authorize('read-student', $student);
+        Gate::authorize('view', $student);
         $student->load(['documents' => fn ($q) => $q->latest('id'), 'documents.reviewer']);
 
         return view('documents.index', compact('student'));
@@ -23,7 +23,7 @@ class DocumentController extends Controller
 
     public function store(Request $request, Student $student)
     {
-        Gate::authorize('read-student', $student);
+        Gate::authorize('view', $student);
         $data = $request->validate(['kind' => ['required', Rule::in(array_keys(StudentDocument::KINDS))], 'file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120']]);
         $file = $request->file('file');
         $path = $file->store('student-documents/'.$student->id, 'local');
@@ -40,7 +40,7 @@ class DocumentController extends Controller
 
     public function download(StudentDocument $document)
     {
-        Gate::authorize('read-student', $document->student);
+        Gate::authorize('view', $document->student);
         abort_unless(Storage::disk('local')->exists($document->path), 404);
 
         return Storage::disk('local')->download($document->path, $document->original_name, ['X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store']);
