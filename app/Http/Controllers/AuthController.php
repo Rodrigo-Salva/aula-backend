@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Authentication\LoginUserAction;
+use App\Actions\Authentication\UpdatePasswordAction;
+use App\DTOs\Authentication\LoginDto;
+use App\Http\Requests\Authentication\LoginRequest;
+use App\Http\Requests\Authentication\UpdatePasswordRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rules\Password;
-use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
@@ -15,14 +17,9 @@ class AuthController extends Controller
         return view('auth.login');
     }
 
-    public function store(Request $request)
+    public function store(LoginRequest $request, LoginUserAction $action)
     {
-        $credentials = $request->validate(['email' => ['required', 'email'], 'password' => ['required', 'string']]);
-        if (! Auth::attempt($credentials + ['active' => true, fn ($query) => $query->where(fn ($q) => $q->where('role', '!=', 'docente')->orWhereHas('teacher', fn ($t) => $t->where('active', true)))])) {
-            throw ValidationException::withMessages(['email' => 'Las credenciales no son correctas o el acceso está desactivado.']);
-        }
-        $request->session()->regenerate();
-        $request->session()->put('password_hash_web', Auth::user()->getAuthPassword());
+        $action->execute(LoginDto::fromRequest($request));
 
         return redirect()->intended(route('dashboard'));
     }
@@ -41,10 +38,9 @@ class AuthController extends Controller
         return view('auth.password');
     }
 
-    public function updatePassword(Request $request)
+    public function updatePassword(UpdatePasswordRequest $request, UpdatePasswordAction $action)
     {
-        $data = $request->validate(['current_password' => ['required', 'current_password'], 'password' => ['required', 'confirmed', Password::min(10)->letters()->numbers()]]);
-        $request->user()->update(['password' => Hash::make($data['password'])]);
+        $action->execute($request->user(), $request->validated()['password']);
         $request->session()->regenerate();
 
         return back()->with('success', 'Contraseña actualizada.');

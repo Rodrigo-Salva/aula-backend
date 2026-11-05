@@ -1,0 +1,17 @@
+<?php
+
+namespace App\DTOs\Authentication;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+final readonly class LoginDto
+{
+    public function __construct(public string $email, public string $password) {}
+
+    public static function fromRequest(FormRequest $request): self
+    {
+        $data = $request->validated();
+
+        return new self($data['email'], $data['password']);
+    }
+}

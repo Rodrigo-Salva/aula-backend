@@ -2,12 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Authentication\ForgotPasswordRequest;
+use App\Http\Requests\Authentication\ResetPasswordRequest;
 use App\Models\User;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rules\Password as PasswordRule;
 
 class PasswordResetController extends Controller
 {
@@ -16,10 +17,9 @@ class PasswordResetController extends Controller
         return view('auth.forgot-password');
     }
 
-    public function email(Request $request)
+    public function email(ForgotPasswordRequest $request)
     {
-        $data = $request->validate(['email' => ['required', 'email', 'max:255']]);
-        Password::sendResetLink($data + ['active' => true]);
+        Password::sendResetLink($request->validated() + ['active' => true]);
 
         return back()->with('success', 'Si el correo corresponde a una cuenta activa, recibirás un enlace para restablecer tu contraseña.');
     }
@@ -29,14 +29,9 @@ class PasswordResetController extends Controller
         return view('auth.reset-password', ['token' => $token, 'email' => (string) $request->query('email', '')]);
     }
 
-    public function update(Request $request)
+    public function update(ResetPasswordRequest $request)
     {
-        $data = $request->validate([
-            'token' => ['required', 'string'],
-            'email' => ['required', 'email', 'max:255'],
-            'password' => ['required', 'confirmed', PasswordRule::min(10)->letters()->numbers()],
-        ]);
-        $status = Password::reset($data + ['active' => true], function (User $user, string $password) {
+        $status = Password::reset($request->validated() + ['active' => true], function (User $user, string $password) {
             $user->forceFill(['password' => $password, 'remember_token' => Str::random(60)])->save();
             event(new PasswordReset($user));
         });
