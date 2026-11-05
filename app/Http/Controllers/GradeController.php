@@ -2,16 +2,18 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\StoreGradesRequest;
+use App\Actions\Grade\SaveGradesAction;
+use App\DTOs\Grade\SaveGradesDto;
+use App\Http\Requests\Grade\SaveGradesRequest;
 use App\Models\Enrollment;
-use App\Services\GradeService;
+use App\Services\GradeSheet;
 use App\Services\TeachingAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 class GradeController extends Controller
 {
-    public function __construct(private GradeService $grades) {}
+    public function __construct(private GradeSheet $grades) {}
 
     public function index(Request $request)
     {
@@ -25,10 +27,9 @@ class GradeController extends Controller
         return view('grades.index', ['classrooms' => TeachingAccess::classrooms($request->user())->get(), 'classroom' => $classroom, 'courseId' => $courseId, 'term' => $term, 'academicTerm' => $academicTerm, 'enrollments' => $enrollments]);
     }
 
-    public function store(StoreGradesRequest $request)
+    public function store(SaveGradesRequest $request, SaveGradesAction $action)
     {
-        $data = $request->validated();
-        $this->grades->save($request->user(), $data['classroom_id'], $data['course_id'], $data['term'], $data['rows']);
+        $action->execute(SaveGradesDto::fromRequest($request));
 
         return back()->with('success', 'Calificaciones guardadas.');
     }
@@ -37,7 +38,7 @@ class GradeController extends Controller
     {
         Gate::authorize('view', $enrollment->student);
         $enrollment->load(['student', 'academicYear.terms', 'classroom.courses', 'grades.course', 'attendances']);
-        $visibleTerms = $this->grades->applyVisibility($enrollment, $request->user());
+        $visibleTerms = $this->grades->visibleTerms($enrollment, $request->user());
 
         return view('grades.report', compact('enrollment', 'visibleTerms'));
     }

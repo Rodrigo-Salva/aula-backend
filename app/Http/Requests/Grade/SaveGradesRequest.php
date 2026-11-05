@@ -1,12 +1,12 @@
 <?php
 
-namespace App\Http\Requests;
+namespace App\Http\Requests\Grade;
 
 use App\Models\Grade;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-class StoreGradesRequest extends FormRequest
+class SaveGradesRequest extends FormRequest
 {
     public function authorize(): bool
     {

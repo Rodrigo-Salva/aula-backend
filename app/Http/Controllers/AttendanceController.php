@@ -2,9 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\StoreAttendanceRequest;
+use App\Actions\Attendance\SaveAttendanceAction;
+use App\DTOs\Attendance\SaveAttendanceDto;
+use App\Http\Requests\Attendance\SaveAttendanceRequest;
 use App\Models\Classroom;
-use App\Services\AttendanceService;
 use App\Services\EnrollmentTimeline;
 use App\Services\TeachingAccess;
 use Illuminate\Http\Request;
@@ -24,10 +25,9 @@ class AttendanceController extends Controller
         return view('attendance.index', ['classrooms' => TeachingAccess::classrooms($request->user())->get(), 'classroom' => $classroom, 'enrollments' => $enrollments, 'date' => $date]);
     }
 
-    public function store(StoreAttendanceRequest $request, AttendanceService $service)
+    public function store(SaveAttendanceRequest $request, SaveAttendanceAction $action)
     {
-        $data = $request->validated();
-        $service->save($request->user(), $data['classroom_id'], $data['on_date'], $data['rows']);
+        $action->execute(SaveAttendanceDto::fromRequest($request));
 
         return back()->with('success', 'Asistencia guardada.');
     }
