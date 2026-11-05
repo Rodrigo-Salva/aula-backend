@@ -1,0 +1,157 @@
+# Aula — Gestión escolar
+
+Aplicación MVC con Laravel 13, PHP 8.3+, MySQL 8 y vistas Blade en español. Incluye matrícula, gestión académica, pagos y portal familiar. Los estilos y scripts se sirven desde `public/`; Node/Vite no es necesario para ejecutar la aplicación.
+
+## Ejecutar en este equipo
+
+```powershell
+php artisan migrate
+php artisan school:check
+php artisan serve --host=127.0.0.1 --port=8000
+```
+
+La conexión local está en `.env`. Abre http://127.0.0.1:8000. Las cuentas de demostración, exclusivas de desarrollo, son:
+
+| Rol | Correo | Contraseña de demostración |
+| --- | --- | --- |
+| Administrador | admin@aula.local | Aula2026!Demo |
+| Apoderado | familia@aula.local | Familia2026!Demo |
+| Docente | docente@aula.local | Docente2026!Demo |
+
+Los seeders no reemplazan contraseñas ni cuentas existentes. Cambia tu contraseña desde Mi cuenta. Los alumnos iniciales son ficticios y sus documentos comienzan con `DEMO`.
+
+## Funcionalidades
+
+- Autenticación, cierre de sesión, cambio y recuperación de contraseña, y límite de intentos.
+- Usuarios: creación, edición, cambio de rol, desactivación/reactivación y vinculación de apoderados o docentes. No se puede desactivar la propia cuenta ni quitar el último administrador activo.
+- Alumnos: documento único, datos personales y del apoderado, búsqueda, edición e inactivación.
+- Años escolares, niveles inicial/primaria/secundaria, secciones, vacantes y catálogo de cursos.
+- Matrícula única por alumno/año y fecha efectiva de ingreso; anulación, reactivación, constancia, exportación CSV y renovación masiva al siguiente grado.
+- Traslado entre secciones del mismo año, nivel y grado, con control de capacidad e historial efectivo por fecha.
+- Cuotas mensuales, pagos parciales, saldos, vencimientos, recibos, reportes, exportaciones y cierre/reapertura diaria de caja.
+- Documentos privados con requisitos por año/nivel y política de matrícula provisional o bloqueada.
+- Importación transaccional de alumnos desde una plantilla CSV.
+- Docentes y horarios, con detección de cruces de aula o profesor.
+- Asistencia diaria e histórica con correcciones justificadas y pertenencia reconstruida según ingreso y traslados.
+- Calificaciones AD/A/B/C, apertura/cierre/publicación de bimestres y libretas que muestran a las familias solo períodos publicados.
+- Portal de apoderados limitado a alumnos vinculados: notas, asistencia, horarios, pagos y documentos.
+- Auditoría de cambios con actor, valores anteriores/nuevos y ocultación de contraseñas.
+- Identidad del colegio: nombre, contacto, logo y color.
+- Respaldos MySQL y adjuntos con checksums; restauración comprobada en una base nueva.
+
+## Permisos
+
+| Rol | Acceso |
+| --- | --- |
+| Administrador | Todos los módulos, usuarios, configuración, auditoría, docentes y edición de horarios. |
+| Secretaría | Alumnos, matrículas, traslados, pagos, documentos, asistencia, notas y consulta de horarios. |
+| Docente | Consulta de su horario, notas de los cursos/secciones asignados y asistencia de esas secciones. |
+| Apoderado | Solo portal y documentos/recibos/libretas de los alumnos vinculados. |
+
+Para habilitar un docente: registra su ficha en **Docentes**, asigna sus clases en **Horarios** y crea una cuenta con rol **Docente** vinculada a esa ficha. Cada ficha admite una cuenta. Retirar la clase revoca el acceso a ese curso/sección; inactivar la ficha bloquea el acceso docente. La asistencia es diaria por sección, compartida entre sus docentes. Las libretas completas quedan para administración y familias; el docente consulta las notas de sus cursos.
+
+Al desactivar un usuario se rechaza el inicio de sesión y se bloquean las sesiones en su siguiente solicitud. Los roles se verifican en el servidor. Cambiar un apoderado a otro rol elimina sus vínculos familiares; al volver a apoderado deben asignarse de nuevo. Restablecer una contraseña invalida las sesiones que conservan la contraseña anterior.
+
+## Recuperación de contraseña
+
+En el inicio de sesión, selecciona **Olvidé mi contraseña**. El enlace es de un solo uso y vence en 60 minutos. La respuesta no revela si el correo existe. Las cuentas desactivadas no pueden restablecer la contraseña.
+
+En desarrollo, `MAIL_MAILER=log` escribe el mensaje y su enlace en `storage/logs/laravel.log`; no envía correo real. Usa el enlace local que aparece allí para probar el flujo. No compartas esos logs. `APP_URL` debe coincidir con la dirección desde la que abres la aplicación porque los enlaces usan ese dominio configurado.
+
+El envío real queda para cuando se configure el proveedor SMTP. La plantilla está en `deploy/production.env.example`.
+
+## Instalar en otro equipo
+
+Requiere PHP 8.3+ con PDO MySQL y SQLite (pruebas), mbstring, OpenSSL, XML, ctype, curl, fileinfo, DOM y tokenizer; Composer; MySQL 8. Para respaldos, también los ejecutables `mysql` y `mysqldump` en PATH.
+
+```powershell
+composer install
+Copy-Item .env.example .env
+php artisan key:generate
+```
+
+Configura la base en `.env` y después:
+
+```powershell
+php scripts/create-database.php
+php artisan migrate --seed
+php artisan school:check
+php artisan serve
+```
+
+El seeder principal incluye la demostración de los módulos adicionales. En una instalación local existente, `php artisan db:seed --class=ExpansionSeeder` agrega las cuentas de familia/docente si faltan. Los seeders están bloqueados en producción. No ejecutes `migrate:fresh` sobre información que quieras conservar.
+
+## Validación
+
+```powershell
+php artisan test
+php scripts/check-mysql.php
+php artisan school:check
+```
+
+PHPUnit usa SQLite en memoria. Sus 56 pruebas cubren flujos escolares, permisos, recuperación, sesiones, docentes, períodos publicados, asistencia histórica, documentos requeridos, cierre de caja, promoción, importación y respaldos alterados. `check-mysql.php` prueba matrícula, rechazo de duplicados, anulación y reactivación en la base local dentro de una transacción que revierte los datos temporales; puede dejar saltos en los identificadores.
+
+Con la aplicación servida en el puerto 8000 y las cuentas de demostración disponibles:
+
+```powershell
+node scripts/browser-smoke.mjs
+```
+
+Esta revisión usa Node con WebSocket global y Microsoft Edge en Windows. Comprueba administrador, familia, docente, recuperación, caja, promoción, importación y vista móvil. Las capturas se guardan en `storage/app/private/qa`, excluidas de Git.
+
+## Respaldos y restauración
+
+```powershell
+php artisan school:backup
+php artisan school:restore storage/app/backups/NOMBRE_DEL_RESPALDO --database=aula_restaurada
+```
+
+El respaldo contiene `database.sql`, un inventario `manifest.json` con cantidades por tabla y checksums SHA-256, y los documentos/logos referenciados por la base. Se guarda fuera de `public/`, en `storage/app/backups`. No incluye `.env`, `APP_KEY`, logs, capturas QA ni archivos huérfanos. Guarda `.env` y la clave de aplicación por separado en un lugar seguro y conserva una copia del respaldo fuera del equipo. El respaldo contiene información privada y no está cifrado por esta herramienta.
+
+En producción el comando exige mantenimiento. Detén también trabajos externos que escriban datos durante la copia; la transacción del dump protege MySQL, mientras el mantenimiento permite coordinar los adjuntos y el inventario:
+
+```sh
+php artisan down
+php artisan school:backup
+php artisan up
+```
+
+Revisa el resultado antes de considerar válida la copia. Un directorio sin `manifest.json` está incompleto. Programa este procedimiento y la copia externa con el programador del servidor; la frecuencia y retención se decidirán al contratar alojamiento. Si `mysql` o `mysqldump` no están en PATH, configura `MYSQL_BINARY` y `MYSQLDUMP_BINARY` con sus rutas completas.
+
+La restauración solo acepta una base que **no exista**, distinta de la activa, y necesita permiso `CREATE DATABASE`. Valida checksums, importa el SQL y compara las cantidades de registros. Los adjuntos se copian a un directorio nuevo bajo `storage/app/restores`. La base y los archivos que usa la aplicación se conservan. Si la importación falla, puede quedar una base destino parcial; no la uses como restauración válida.
+
+Restaura únicamente respaldos propios de confianza: un dump SQL es código ejecutable para la base. Para pasar a una copia restaurada, detén la aplicación, conserva la configuración anterior, apunta `DB_DATABASE` a la base verificada y copia sus adjuntos al almacenamiento privado de una instalación separada. Recupera también la clave original si corresponde, ejecuta `php artisan optimize:clear`, `php artisan migrate` y `php artisan school:check`, verifica documentos y acceso y recién entonces habilita esa instalación. No se cambia automáticamente la base activa.
+
+## Publicación posterior
+
+La aplicación está preparada para un servidor PHP/MySQL; dominio, alojamiento y envío de correo real se configuran después.
+
+1. Usar `deploy/production.env.example` como referencia, crear una base vacía y una cuenta MySQL propia, completar SMTP y configurar HTTPS.
+2. Instalar dependencias con `composer install --no-dev --optimize-autoloader` y generar una clave con `php artisan key:generate` solo para una instalación nueva.
+3. Ejecutar `php artisan migrate --force` sin datos demo y crear el primer administrador con `php artisan school:admin admin@tu-colegio.example "Administrador"`. La contraseña se pide oculta.
+4. Configurar el servidor con raíz en `public/`; `deploy/nginx.conf.example` es una plantilla que requiere adaptar dominio, certificado, rutas y socket PHP-FPM. Dar escritura al proceso web únicamente donde la aplicación lo necesita: `storage/` y `bootstrap/cache/`. Ajustar PHP `upload_max_filesize` a 5M o más y `post_max_size` a 8M o más.
+5. Ejecutar `php artisan config:cache`, `php artisan route:cache`, `php artisan view:cache` y `php artisan school:check --production`.
+6. Probar acceso, recuperación por correo, subida/descarga privada y una restauración antes de habilitar uso real. Configurar respaldos externos y revisar `/up` como comprobación de disponibilidad.
+
+`school:check --production` valida configuración, no certifica entrega de correo ni el certificado HTTPS. No publicar `.env`, copias SQL ni `storage/`. Los recibos son constancias internas: no hay integración tributaria ni cobros mediante una pasarela de pago.
+
+## Estructura y decisiones
+
+- `app/Http/Controllers`, `app/Models`, `app/Services`: controladores, relaciones y reglas de negocio.
+- `app/Http/Middleware`: bloqueo de usuarios desactivados.
+- `app/Console/Commands`: comprobación, respaldo, restauración y creación inicial de administrador.
+- `resources/views`, `public/css`, `public/js`: interfaz sin CDN.
+- `database/migrations`, `database/seeders`: esquema y demostración local.
+- `tests`, `scripts`: pruebas automatizadas y comprobaciones locales.
+- `deploy`: plantillas para configurar la publicación posteriormente.
+
+La matrícula bloquea alumno, aula y año dentro de una transacción y usa una restricción única por alumno/año. Las anulaciones conservan historial y liberan vacantes. Las constancias reflejan datos actuales, no una copia histórica inmutable. La auditoría es interna a la aplicación; no es un registro externo inmutable. Los PDF se obtienen mediante la impresión del navegador.
+
+## Control de versiones
+
+Esta copia no contiene actualmente un repositorio Git. `.gitignore` excluye credenciales, dependencias, archivos privados, respaldos, logs y artefactos de pruebas; `composer.lock` conserva las versiones PHP instaladas. Recupera el repositorio original o inicializa esta carpeta solo si será el origen oficial.
+
+```powershell
+git init
+git status
+```
