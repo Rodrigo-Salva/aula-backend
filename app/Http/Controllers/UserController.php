@@ -2,26 +2,29 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\StoreUserRequest;
-use App\Http\Requests\UpdateUserRequest;
+use App\Actions\User\CreateUserAction;
+use App\Actions\User\LinkGuardianStudentsAction;
+use App\Actions\User\UpdateUserAction;
+use App\DTOs\User\CreateUserDto;
+use App\DTOs\User\LinkGuardianStudentsDto;
+use App\DTOs\User\UpdateUserDto;
+use App\Http\Requests\User\LinkGuardianStudentsRequest;
+use App\Http\Requests\User\StoreUserRequest;
+use App\Http\Requests\User\UpdateUserRequest;
 use App\Models\Student;
 use App\Models\Teacher;
 use App\Models\User;
-use App\Services\UserService;
-use Illuminate\Http\Request;
 
 class UserController extends Controller
 {
-    public function __construct(private UserService $users) {}
-
     public function index()
     {
         return view('users.index', ['users' => User::with(['students', 'teacher'])->orderBy('name')->get(), 'students' => Student::orderBy('last_name')->get(), 'teachers' => Teacher::where('active', true)->orderBy('name')->get()]);
     }
 
-    public function store(StoreUserRequest $request)
+    public function store(StoreUserRequest $request, CreateUserAction $action)
     {
-        $this->users->create($request->validated());
+        $action->execute(CreateUserDto::fromRequest($request));
 
         return back()->with('success', 'Usuario creado.');
     }
@@ -31,19 +34,18 @@ class UserController extends Controller
         return view('users.edit', ['user' => $user, 'teachers' => Teacher::where('active', true)->orWhere('id', $user->teacher_id)->orderBy('name')->get()]);
     }
 
-    public function update(UpdateUserRequest $request, User $user)
+    public function update(UpdateUserRequest $request, User $user, UpdateUserAction $action)
     {
-        $data = $request->validated();
-        $this->users->update($request->user(), $user, $data);
+        $dto = UpdateUserDto::fromRequest($request);
+        $action->execute($request->user(), $user, $dto);
 
-        return redirect()->route($request->user()->id === $user->id && $data['role'] !== 'admin' ? 'dashboard' : 'users.index')->with('success', 'Cuenta actualizada.');
+        return redirect()->route($request->user()->id === $user->id && $dto->role !== 'admin' ? 'dashboard' : 'users.index')->with('success', 'Cuenta actualizada.');
     }
 
-    public function students(Request $request, User $user)
+    public function students(LinkGuardianStudentsRequest $request, User $user, LinkGuardianStudentsAction $action)
     {
         abort_unless($user->role === 'apoderado', 422, 'Solo los apoderados pueden vincular alumnos.');
-        $data = $request->validate(['student_ids' => ['nullable', 'array'], 'student_ids.*' => ['integer', 'distinct', 'exists:students,id']]);
-        $this->users->linkStudents($user, $data['student_ids'] ?? []);
+        $action->execute($user, LinkGuardianStudentsDto::fromRequest($request));
 
         return back()->with('success', 'Alumnos vinculados actualizados.');
     }
