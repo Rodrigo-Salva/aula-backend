@@ -12,6 +12,6 @@ class UserPolicy
 
     protected function allows(User $user): bool
     {
-        return $user->role === 'admin';
+        return $user->hasPermission('users.manage');
     }
 }

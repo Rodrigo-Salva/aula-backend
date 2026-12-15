@@ -37,6 +37,7 @@ class CreateUserAction
             $this->element->role = $dto->role;
             $this->element->teacher_id = $dto->teacherId;
             $this->element->save();
+            $this->element->syncLegacyRole();
             if ($this->element->role === 'apoderado') {
                 (new LinkGuardianStudentsAction($this->element))->execute(new LinkGuardianStudentsDto($dto->studentIds));
             }

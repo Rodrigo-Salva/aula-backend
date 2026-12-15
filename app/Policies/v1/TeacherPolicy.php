@@ -12,6 +12,6 @@ class TeacherPolicy
 
     protected function allows(User $user): bool
     {
-        return $user->role === 'admin';
+        return $user->hasPermission('academic.manage');
     }
 }

@@ -20,8 +20,17 @@ class UserResource extends JsonResource
             'email' => $this->email,
             'role' => $this->role,
             'role_label' => $this->role_label,
+            'roles' => $this->roles()->get(['roles.id', 'roles.name', 'roles.slug'])->map->only(['id', 'name', 'slug']),
+            'permissions' => $this->permissionKeys(),
             'active' => $this->active,
             'teacher_id' => $this->teacher_id,
+            'school' => $this->school ? [
+                'id' => $this->school->id,
+                'name' => $this->school->name,
+                'slug' => $this->school->slug,
+                'timezone' => $this->school->timezone,
+                'currency' => $this->school->currency,
+            ] : null,
             'students' => StudentResource::collection($this->whenLoaded('students')),
             'teacher' => new TeacherResource($this->whenLoaded('teacher')),
         ];

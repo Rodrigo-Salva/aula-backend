@@ -47,6 +47,7 @@ class UpdateUserAction
             $target->active = $dto->active;
             $target->teacher_id = $dto->teacherId;
             $target->save();
+            $target->syncLegacyRole();
             if ($oldEmail !== $dto->email || ! $target->active) {
                 DB::table('password_reset_tokens')->whereIn('email', [$oldEmail, $dto->email])->delete();
             }

@@ -12,7 +12,7 @@ class ResetPasswordNotification extends ResetPassword
         // El enlace abre la pantalla del frontend, que luego llama a POST /api/v1/auth/reset-password.
         $url = config('app.frontend_url').'/restablecer-contrasena?'.http_build_query([
             'token' => $this->token,
-            'email' => $notifiable->getEmailForPasswordReset(),
+            'email' => $notifiable->email,
         ]);
 
         return (new MailMessage)

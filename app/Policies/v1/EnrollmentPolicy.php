@@ -12,6 +12,6 @@ class EnrollmentPolicy
 
     protected function allows(User $user): bool
     {
-        return $user->isStaff();
+        return $user->hasPermission('enrollments.manage');
     }
 }

@@ -39,9 +39,9 @@ class AuthorizationServiceProvider extends ServiceProvider
             Gate::policy($model, $policy);
         }
 
-        Gate::define('admin', fn (User $user) => $user->role === 'admin');
+        Gate::define('admin', fn (User $user) => $user->hasPermission('settings.manage'));
         Gate::define('staff', fn (User $user) => $user->isStaff());
-        Gate::define('academic', fn (User $user) => $user->isStaff() || $user->role === 'docente');
-        Gate::define('family', fn (User $user) => $user->role === 'apoderado');
+        Gate::define('academic', fn (User $user) => $user->hasPermission('teaching.view'));
+        Gate::define('family', fn (User $user) => $user->hasPermission('portal.view'));
     }
 }
