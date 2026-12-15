@@ -9,6 +9,7 @@ use App\Http\Controllers\API\v1\Helpers\ApiResponse;
 use App\Http\Resources\v1\ChargeResource;
 use App\Models\Charge;
 use App\Models\Enrollment;
+use App\Services\FinancialChargeFactory;
 use App\Support\Money;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -49,7 +50,7 @@ class CreateChargesAction
                 if (Charge::where('enrollment_id', $enrollment->id)->where('concept', $dto->concept)->whereDate('due_on', $due)->exists()) {
                     throw ValidationException::withMessages(['concept' => 'Ya existe una cuota con ese concepto y vencimiento. No se creó ninguna cuota.']);
                 }
-                $this->charges->push(Charge::create(['enrollment_id' => $enrollment->id, 'concept' => $dto->concept, 'due_on' => $due, 'amount_cents' => $amount]));
+                $this->charges->push(app(FinancialChargeFactory::class)->create($enrollment, $dto->concept, $amount, $due, $dto->userId));
             }
         }, 3);
 

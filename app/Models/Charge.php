@@ -2,15 +2,18 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToSchool;
 use Illuminate\Database\Eloquent\Model;
 
 class Charge extends Model
 {
-    protected $fillable = ['enrollment_id', 'concept', 'due_on', 'amount_cents', 'cancelled_at', 'cancellation_reason'];
+    use BelongsToSchool;
+
+    protected $fillable = ['enrollment_id', 'concept', 'due_on', 'amount_cents', 'base_amount_cents', 'late_fee_cents', 'financial_aid_id', 'payment_agreement_id', 'cancelled_at', 'cancellation_reason'];
 
     protected function casts(): array
     {
-        return ['due_on' => 'date', 'cancelled_at' => 'datetime', 'amount_cents' => 'integer'];
+        return ['due_on' => 'date', 'cancelled_at' => 'datetime', 'amount_cents' => 'integer', 'base_amount_cents' => 'integer', 'late_fee_cents' => 'integer'];
     }
 
     public function enrollment()
@@ -21,6 +24,21 @@ class Charge extends Model
     public function payments()
     {
         return $this->hasMany(Payment::class);
+    }
+
+    public function adjustments()
+    {
+        return $this->hasMany(ChargeAdjustment::class);
+    }
+
+    public function financialAid()
+    {
+        return $this->belongsTo(FinancialAid::class);
+    }
+
+    public function paymentAgreement()
+    {
+        return $this->belongsTo(PaymentAgreement::class);
     }
 
     public function getPaidCentsAttribute(): int

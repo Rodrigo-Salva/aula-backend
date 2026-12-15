@@ -14,12 +14,13 @@ class CreateChargesDto
         public string $amount,
         public string $dueOn,
         public int $installments,
+        public int $userId,
     ) {}
 
     public static function fromRequest(CreateChargesRequest $request): self
     {
         $data = $request->validated();
 
-        return new self((int) $data['enrollment_id'], $data['concept'], (string) $data['amount'], $data['due_on'], (int) $data['installments']);
+        return new self((int) $data['enrollment_id'], $data['concept'], (string) $data['amount'], $data['due_on'], (int) $data['installments'], $request->user()->id);
     }
 }
