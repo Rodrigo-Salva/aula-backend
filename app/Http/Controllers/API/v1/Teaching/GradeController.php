@@ -49,7 +49,7 @@ class GradeController extends Controller
     public function report(Request $request, Enrollment $enrollment): JsonResponse
     {
         Gate::authorize('view', $enrollment->student);
-        $enrollment->load(['student', 'academicYear.terms', 'classroom.courses', 'grades.course', 'attendances']);
+        $enrollment->load(['student', 'academicYear.terms', 'classroom.courses', 'grades.course', 'competencyScores.competency.course', 'attendances']);
         $visibleTerms = $this->grades->visibleTerms($enrollment, $request->user());
 
         return response()->json(['data' => [

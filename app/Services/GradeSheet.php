@@ -42,6 +42,7 @@ class GradeSheet
         if ($viewer->role === 'apoderado') {
             $terms = $terms->where('status', 'published')->values();
             $enrollment->setRelation('grades', $enrollment->grades->whereIn('term', $terms->pluck('number'))->values());
+            $enrollment->setRelation('competencyScores', $enrollment->competencyScores->whereIn('term', $terms->pluck('number'))->values());
         }
 
         return $terms;
