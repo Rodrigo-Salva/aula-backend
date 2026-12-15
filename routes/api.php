@@ -2,6 +2,8 @@
 
 use Illuminate\Support\Facades\Route;
 
+Route::prefix('platform/v1')->group(base_path('routes/platform.php'));
+
 /*
 |--------------------------------------------------------------------------
 | Rutas de la API
@@ -14,7 +16,7 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::prefix('v1')->group(function () {
+Route::prefix('v1')->middleware('school')->group(function () {
     Route::group([], base_path('routes/v1/api.php'));
 
     Route::middleware(['auth:sanctum', 'active', 'can:staff'])->group(base_path('routes/v1/admin.php'));

@@ -4,9 +4,13 @@ use App\Http\Controllers\API\v1\Admin\SettingController;
 use App\Http\Controllers\API\v1\Authentication\AuthController;
 use App\Http\Controllers\API\v1\Authentication\PasswordResetController;
 use App\Http\Controllers\API\v1\Billing\BillingController;
+use App\Http\Controllers\API\v1\Communication\AnnouncementController;
+use App\Http\Controllers\API\v1\Document\AcademicPdfController;
 use App\Http\Controllers\API\v1\Document\DocumentController;
 use App\Http\Controllers\API\v1\Portal\PortalController;
 use App\Http\Controllers\API\v1\Teaching\AttendanceController;
+use App\Http\Controllers\API\v1\Teaching\CompetencyController;
+use App\Http\Controllers\API\v1\Teaching\CompetencyGradeController;
 use App\Http\Controllers\API\v1\Teaching\GradeController;
 use App\Http\Controllers\API\v1\Teaching\LessonController;
 use Illuminate\Support\Facades\Route;
@@ -36,6 +40,15 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::post('students/{student}/documents', [DocumentController::class, 'store']);
     Route::get('documents/{document}/download', [DocumentController::class, 'download']);
     Route::get('payments/{payment}/receipt', [BillingController::class, 'receipt']);
+    Route::get('payments/{payment}/receipt.pdf', [AcademicPdfController::class, 'receipt']);
+    Route::get('enrollments/{enrollment}/statement.pdf', [AcademicPdfController::class, 'statement']);
+    Route::get('enrollments/{enrollment}/certificate.pdf', [AcademicPdfController::class, 'certificate']);
+    Route::get('enrollments/{enrollment}/report-card.pdf', [AcademicPdfController::class, 'reportCard']);
+    Route::middleware('permission:communications.view')->group(function () {
+        Route::get('announcements/catalog/classrooms', [AnnouncementController::class, 'classrooms']);
+        Route::get('announcements', [AnnouncementController::class, 'index']);
+        Route::post('announcements/{announcement}/read', [AnnouncementController::class, 'read']);
+    });
     Route::get('enrollments/{enrollment}/report-card', [GradeController::class, 'report']);
 
     // Portal de apoderados.
@@ -50,6 +63,9 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::post('attendance', [AttendanceController::class, 'store']);
         Route::get('grades', [GradeController::class, 'index']);
         Route::post('grades', [GradeController::class, 'store']);
+        Route::get('competencies', [CompetencyController::class, 'index']);
+        Route::get('competency-grades', [CompetencyGradeController::class, 'index']);
+        Route::post('competency-grades', [CompetencyGradeController::class, 'store']);
         Route::get('lessons', [LessonController::class, 'index']);
     });
 });
