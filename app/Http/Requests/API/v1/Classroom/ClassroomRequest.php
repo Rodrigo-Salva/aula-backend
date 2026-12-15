@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\API\v1\Classroom;
 
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -25,7 +26,7 @@ class ClassroomRequest extends FormRequest
             'academic_year_id' => ['required', 'exists:academic_years,id'],
             'level' => ['required', Rule::in(self::LEVELS)],
             'grade' => ['required', 'integer', 'min:'.$minGrade, 'max:'.$maxGrade],
-            'section' => ['required', 'string', 'max:10', Rule::unique('classrooms')->where(fn ($q) => $q->where('academic_year_id', $this->input('academic_year_id'))->where('level', $this->input('level'))->where('grade', $this->input('grade')))->ignore($classroom)],
+            'section' => ['required', 'string', 'max:10', Rule::unique('classrooms')->where(fn ($q) => $q->where('school_id', app(TenantContext::class)->id())->where('academic_year_id', $this->input('academic_year_id'))->where('level', $this->input('level'))->where('grade', $this->input('grade')))->ignore($classroom)],
             'capacity' => ['required', 'integer', 'min:1', 'max:100'],
             'tutor' => ['nullable', 'string', 'max:150'],
             'courses' => ['nullable', 'array'],

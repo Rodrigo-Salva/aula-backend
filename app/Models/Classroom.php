@@ -2,10 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToSchool;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\Model;
 
 class Classroom extends Model
 {
+    use BelongsToSchool;
+
     protected $fillable = ['academic_year_id', 'level', 'grade', 'section', 'capacity', 'tutor'];
 
     public function academicYear()
@@ -20,7 +24,8 @@ class Classroom extends Model
 
     public function courses()
     {
-        return $this->belongsToMany(Course::class);
+        return $this->belongsToMany(Course::class)
+            ->withPivotValue('school_id', app(TenantContext::class)->id() ?? $this->school_id ?? 1);
     }
 
     public function lessons()

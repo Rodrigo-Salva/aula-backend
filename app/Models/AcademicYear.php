@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToSchool;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 
 class AcademicYear extends Model
 {
+    use BelongsToSchool;
+
     protected $fillable = ['name', 'starts_on', 'ends_on', 'is_open'];
 
     protected function casts(): array

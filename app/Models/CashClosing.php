@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToSchool;
 use Illuminate\Database\Eloquent\Model;
 
 class CashClosing extends Model
 {
+    use BelongsToSchool;
+
     protected $fillable = ['closed_on', 'closed_by', 'closed_at', 'totals', 'note', 'reopened_by', 'reopened_at', 'reopen_reason'];
 
     protected function casts(): array

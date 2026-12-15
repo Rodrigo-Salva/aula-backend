@@ -28,7 +28,7 @@ class DocumentCompliance
         $enrollment->loadMissing(['student', 'academicYear', 'classroom']);
         $missing = $this->missingKinds($enrollment);
         $status = $missing->isEmpty() ? 'complete' : 'provisional';
-        $settings = SchoolSetting::find(1);
+        $settings = SchoolSetting::query()->first();
         $days = max(1, (int) ($settings?->provisional_days ?? 30));
         $enrollment->update([
             'admission_status' => $status,

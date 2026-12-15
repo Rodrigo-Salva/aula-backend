@@ -61,7 +61,7 @@ class EnrollStudentAction
                 'enrolled_on' => $dto->enrolledOn, 'status' => 'active', 'notes' => $dto->notes,
             ]);
             $this->compliance->apply($enrollment);
-            if ($enrollment->fresh()->admission_status === 'provisional' && (SchoolSetting::find(1)?->document_policy ?? 'provisional') === 'block') {
+            if ($enrollment->fresh()->admission_status === 'provisional' && (SchoolSetting::query()->first()?->document_policy ?? 'provisional') === 'block') {
                 $this->fail('student_id', 'El expediente no tiene todos los documentos obligatorios aprobados.');
             }
 

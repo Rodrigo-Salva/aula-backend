@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\API\v1\Student;
 
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -16,7 +17,7 @@ class StudentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'document' => ['required', 'regex:/^[A-Za-z0-9-]{6,20}$/', Rule::unique('students')->ignore($this->route('student'))],
+            'document' => ['required', 'regex:/^[A-Za-z0-9-]{6,20}$/', Rule::unique('students')->where('school_id', app(TenantContext::class)->id())->ignore($this->route('student'))],
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
             'birth_date' => ['required', 'date', 'before:today'],

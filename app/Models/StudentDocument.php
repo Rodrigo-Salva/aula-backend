@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToSchool;
 use Illuminate\Database\Eloquent\Model;
 
 class StudentDocument extends Model
 {
+    use BelongsToSchool;
+
     public const KINDS = ['dni' => 'DNI / documento de identidad', 'birth' => 'Partida de nacimiento', 'certificate' => 'Certificado de estudios', 'photo' => 'Fotografía'];
 
     public const STATUSES = ['pending' => 'Por revisar', 'approved' => 'Aprobado', 'rejected' => 'Observado'];
