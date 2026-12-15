@@ -1,6 +1,6 @@
 # Aula — Gestión escolar
 
-API REST (`/api/v1`) con Laravel 13, PHP 8.3+ y MySQL 8 para la gestión escolar: matrícula, gestión académica, pagos y portal familiar. No sirve vistas: la interfaz es una aplicación cliente aparte. La referencia de endpoints está en [docs/API.md](docs/API.md).
+API REST multiinstitución (`/api/v1`) con Laravel 13, PHP 8.3+ y MySQL 8. El panel central usa `/api/platform/v1`; la interfaz Nuxt vive en un repositorio independiente. El contrato ejecutable de todos los endpoints está en [docs/openapi.json](docs/openapi.json).
 
 ## Ejecutar en este equipo
 
@@ -37,6 +37,13 @@ Los seeders no reemplazan contraseñas ni cuentas existentes. Cambia tu contrase
 - Portal de apoderados limitado a alumnos vinculados: notas, asistencia, horarios, pagos y documentos.
 - Auditoría de cambios con actor, valores anteriores/nuevos y ocultación de contraseñas.
 - Identidad del colegio: nombre, contacto, logo y color.
+- Aislamiento multiinstitución por colegio, resolución por cabecera/subdominio y administración central para aprovisionar, suspender y reactivar instituciones.
+- Roles y permisos configurables por colegio, sin depender de nombres de rol fijos.
+- Admisión completa: postulante, expediente, evaluación, estados y conversión transaccional a estudiante/matrícula.
+- Evaluación por competencias y criterios, consolidación automática y bloqueo de períodos cerrados/publicados.
+- Becas/descuentos, convenios de pago, ajustes y mora idempotente, integrados al estado de cuenta.
+- Comunicados segmentados, borradores, programación, publicación, lectura y trazabilidad de entregas.
+- PDFs privados para recibos, estados de cuenta, constancias y libretas.
 - Respaldos MySQL y adjuntos con checksums; restauración comprobada en una base nueva.
 
 ## Permisos
@@ -85,11 +92,12 @@ El seeder principal incluye la demostración de los módulos adicionales. En una
 
 ```powershell
 php artisan test
+php artisan openapi:generate --check
 php scripts/check-mysql.php
 php artisan school:check
 ```
 
-PHPUnit usa SQLite en memoria. Sus 63 pruebas cubren flujos escolares, permisos, autenticación por token, recuperación, revocación de tokens, docentes, períodos publicados, asistencia histórica, documentos requeridos, cierre de caja, promoción, importación y respaldos alterados. `check-mysql.php` prueba matrícula, rechazo de duplicados, anulación y reactivación en la base local dentro de una transacción que revierte los datos temporales; puede dejar saltos en los identificadores.
+PHPUnit usa SQLite en memoria y cubre flujos escolares, multitenencia, plataforma, permisos dinámicos, admisión, competencias, finanzas avanzadas, comunicaciones, PDFs y el contrato OpenAPI, además de autenticación, docentes, asistencia, documentos, caja, promoción, importación y respaldos. `check-mysql.php` prueba matrícula, rechazo de duplicados, anulación y reactivación en la base local dentro de una transacción que revierte los datos temporales; puede dejar saltos en los identificadores.
 
 Con la API servida en el puerto 8000 puedes probarla con cualquier cliente HTTP (cabecera `Authorization: Bearer <token>`). No hay recorrido de navegador porque no hay interfaz en este proyecto.
 
@@ -143,18 +151,13 @@ Misma organización que la API del CRM: cada capa tiene su carpeta `v1` y un sub
 - `app/Support`, `app/Exports`: utilidades sin dominio (`Csv` seguro ante fórmulas, `Money`) y plantillas de exportación.
 - `app/Models`: relaciones y atributos calculados.
 - `routes/api.php` carga `routes/v1/api.php` (públicas y de cualquier usuario autenticado) y `routes/v1/admin.php` (administración y secretaría).
-- `app/Console/Commands`: comprobación, respaldo, restauración y creación inicial de administrador.
+- `app/Console/Commands`: comprobación, respaldo, restauración, publicación de comunicados, contrato OpenAPI y creación de administradores escolares/centrales.
 - `database/migrations`, `database/seeders`: esquema y demostración local.
 - `tests`, `scripts`: pruebas automatizadas y comprobaciones locales.
 - `deploy`: plantillas para configurar la publicación posteriormente.
 
-La matrícula bloquea alumno, aula y año dentro de una transacción y usa una restricción única por alumno/año. Las anulaciones conservan historial y liberan vacantes. Las constancias reflejan datos actuales, no una copia histórica inmutable. La auditoría es interna a la aplicación; no es un registro externo inmutable. Las constancias y libretas se entregan como JSON; generar el PDF corresponde al cliente.
+La matrícula bloquea alumno, aula y año dentro de una transacción y usa una restricción única por alumno/año. Las anulaciones conservan historial y liberan vacantes. Las constancias reflejan datos actuales, no una copia histórica inmutable. La auditoría es interna a la aplicación; no es un registro externo inmutable. Los PDFs se generan en el servidor y se descargan siempre tras autorización.
 
 ## Control de versiones
 
-Esta copia no contiene actualmente un repositorio Git. `.gitignore` excluye credenciales, dependencias, archivos privados, respaldos, logs y artefactos de pruebas; `composer.lock` conserva las versiones PHP instaladas. Recupera el repositorio original o inicializa esta carpeta solo si será el origen oficial.
-
-```powershell
-git init
-git status
-```
+Este repositorio contiene solo el backend. El frontend vive en su propio repositorio, separado, y consume esta API. `.gitignore` excluye credenciales, dependencias, archivos privados, respaldos, logs y artefactos de pruebas; `composer.lock` conserva las versiones PHP instaladas.
