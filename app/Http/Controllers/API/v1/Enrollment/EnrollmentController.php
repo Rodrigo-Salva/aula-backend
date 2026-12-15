@@ -9,8 +9,12 @@ use App\DTOs\v1\Enrollment\EnrollStudentDto;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\API\v1\Enrollment\StoreEnrollmentRequest;
 use App\Http\Requests\API\v1\Enrollment\UpdateEnrollmentRequest;
+use App\Http\Resources\v1\ClassroomResource;
 use App\Http\Resources\v1\EnrollmentResource;
+use App\Http\Resources\v1\StudentResource;
+use App\Models\Classroom;
 use App\Models\Enrollment;
+use App\Models\Student;
 use App\Services\DocumentCompliance;
 use App\Support\Csv;
 use Illuminate\Http\JsonResponse;
@@ -37,6 +41,18 @@ class EnrollmentController extends Controller implements HasMiddleware
     public function index(Request $request)
     {
         return EnrollmentResource::collection($this->query($request)->paginate($this->perPage($request, 12))->withQueryString());
+    }
+
+    public function catalog(): JsonResponse
+    {
+        $classrooms = Classroom::query()->whereHas('academicYear', fn ($year) => $year->where('is_open', true))
+            ->with('academicYear')->withCount(['enrollments as occupied' => fn ($query) => $query->where('status', 'active')])
+            ->orderByDesc('academic_year_id')->orderBy('level')->orderBy('grade')->orderBy('section')->get();
+
+        return response()->json(['data' => [
+            'students' => StudentResource::collection(Student::query()->where('active', true)->orderBy('last_name')->orderBy('first_name')->get()),
+            'classrooms' => ClassroomResource::collection($classrooms),
+        ]]);
     }
 
     public function store(StoreEnrollmentRequest $request): JsonResponse

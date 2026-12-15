@@ -35,6 +35,7 @@ class EnrollmentResource extends JsonResource
             'user' => new UserResource($this->whenLoaded('user')),
             'charges' => ChargeResource::collection($this->whenLoaded('charges')),
             'grades' => GradeResource::collection($this->whenLoaded('grades')),
+            'competency_scores' => CompetencyScoreResource::collection($this->whenLoaded('competencyScores')),
             'transfers' => EnrollmentTransferResource::collection($this->whenLoaded('transfers')),
             'attendances' => AttendanceResource::collection($this->whenLoaded('attendances')),
         ];
