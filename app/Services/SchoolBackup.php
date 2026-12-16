@@ -13,6 +13,16 @@ use Symfony\Component\Process\Process;
 
 class SchoolBackup
 {
+    private const ENCRYPTION_MAGIC = 'AULAENC1';
+
+    private const CHUNK_SIZE = 1048576;
+
+    private const SALT_BYTES = 16;
+
+    private const NONCE_BYTES = 12;
+
+    private const TAG_BYTES = 16;
+
     private function connection(): array
     {
         $config = DB::connection()->getConfig();
@@ -47,6 +57,10 @@ class SchoolBackup
     public function create(): string
     {
         $config = $this->connection();
+        $key = $this->encryptionKey();
+        if (app()->environment('production') && $key === null) {
+            throw new RuntimeException('Configura BACKUP_ENCRYPTION_KEY antes de respaldar en producción.');
+        }
         if (app()->environment('production') && ! app()->isDownForMaintenance()) {
             throw new RuntimeException('Activa mantenimiento antes de respaldar en producción.');
         }
@@ -56,7 +70,9 @@ class SchoolBackup
         foreach (Schema::getTableListing($config['database'], false) as $table) {
             $counts[$table] = DB::table($table)->count();
         }
-        $this->client(config('backup.mysqldump'), ['--single-transaction', '--skip-lock-tables', '--no-tablespaces', '--set-gtid-purged=OFF', '--skip-add-drop-table', '--hex-blob', '--result-file='.$directory.'/database.sql', $config['database']]);
+        $databasePath = $directory.'/database.sql';
+        $this->client(config('backup.mysqldump'), ['--single-transaction', '--skip-lock-tables', '--no-tablespaces', '--set-gtid-purged=OFF', '--skip-add-drop-table', '--hex-blob', '--result-file='.$databasePath, $config['database']]);
+        $databaseHash = hash_file('sha256', $databasePath);
         $files = [];
         $paths = StudentDocument::pluck('path')->merge(SchoolSetting::whereNotNull('logo_path')->pluck('logo_path'))->unique();
         foreach ($paths as $path) {
@@ -68,7 +84,18 @@ class SchoolBackup
             }
             $files[$path] = hash_file('sha256', $destination);
         }
-        $manifest = ['version' => 1, 'created_at' => now()->toIso8601String(), 'database' => $config['database'], 'sql_sha256' => hash_file('sha256', $directory.'/database.sql'), 'tables' => $counts, 'files' => $files];
+
+        if ($key !== null) {
+            $this->encryptFile($databasePath, $databasePath.'.enc', $key);
+            File::delete($databasePath);
+            foreach (array_keys($files) as $path) {
+                $plainPath = $directory.'/uploads/'.$path;
+                $this->encryptFile($plainPath, $plainPath.'.enc', $key);
+                File::delete($plainPath);
+            }
+        }
+
+        $manifest = ['version' => $key === null ? 1 : 2, 'encrypted' => $key !== null, 'created_at' => now()->toIso8601String(), 'database' => $config['database'], 'sql_sha256' => $databaseHash, 'tables' => $counts, 'files' => $files];
         File::put($directory.'/manifest.json', json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
 
         return $directory;
@@ -77,7 +104,8 @@ class SchoolBackup
     public function verify(string $directory): array
     {
         $manifest = json_decode(File::get($this->safeFile($directory, 'manifest.json')), true, 512, JSON_THROW_ON_ERROR);
-        if (($manifest['version'] ?? null) !== 1 || ! is_array($manifest['files'] ?? null) || ! is_array($manifest['tables'] ?? null)) {
+        $version = $manifest['version'] ?? null;
+        if (! in_array($version, [1, 2], true) || ! is_array($manifest['files'] ?? null) || ! is_array($manifest['tables'] ?? null)) {
             throw new RuntimeException('Formato de respaldo no válido.');
         }
         foreach ($manifest['tables'] as $table => $count) {
@@ -85,11 +113,17 @@ class SchoolBackup
                 throw new RuntimeException('Inventario de tablas no válido.');
             }
         }
-        if (hash_file('sha256', $this->safeFile($directory, 'database.sql')) !== ($manifest['sql_sha256'] ?? null)) {
+        $databaseHash = $version === 2
+            ? $this->decryptFile($this->safeFile($directory, 'database.sql.enc'), null, $this->requiredEncryptionKey())
+            : hash_file('sha256', $this->safeFile($directory, 'database.sql'));
+        if ($databaseHash !== ($manifest['sql_sha256'] ?? null)) {
             throw new RuntimeException('El archivo SQL no coincide con su checksum.');
         }
         foreach ($manifest['files'] as $path => $hash) {
-            if (hash_file('sha256', $this->safeFile($directory.'/uploads', $path)) !== $hash) {
+            $actualHash = $version === 2
+                ? $this->decryptFile($this->safeFile($directory.'/uploads', $path.'.enc'), null, $this->requiredEncryptionKey())
+                : hash_file('sha256', $this->safeFile($directory.'/uploads', $path));
+            if ($actualHash !== $hash) {
                 throw new RuntimeException('Un adjunto no coincide con su checksum.');
             }
         }
@@ -123,8 +157,15 @@ class SchoolBackup
             throw new RuntimeException('La base destino ya existe. Elige un nombre nuevo.');
         }
         DB::statement('CREATE DATABASE `'.$database.'` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
-        $stream = fopen($this->safeFile($directory, 'database.sql'), 'rb');
+        $stream = ($manifest['version'] ?? 1) === 2 ? tmpfile() : fopen($this->safeFile($directory, 'database.sql'), 'rb');
+        if ($stream === false) {
+            throw new RuntimeException('No se pudo abrir el SQL del respaldo.');
+        }
         try {
+            if (($manifest['version'] ?? 1) === 2) {
+                $this->decryptFile($this->safeFile($directory, 'database.sql.enc'), $stream, $this->requiredEncryptionKey());
+                rewind($stream);
+            }
             $this->client(config('backup.mysql'), ['--binary-mode', $database], $stream);
         } finally {
             fclose($stream);
@@ -146,12 +187,168 @@ class SchoolBackup
         $uploads = config('backup.restore_directory').'/'.$database.'-'.bin2hex(random_bytes(4));
         File::makeDirectory($uploads, 0700, true);
         foreach ($manifest['files'] as $path => $hash) {
-            File::ensureDirectoryExists(dirname($uploads.'/'.$path), 0700);
-            if (! copy($this->safeFile($directory.'/uploads', $path), $uploads.'/'.$path) || hash_file('sha256', $uploads.'/'.$path) !== $hash) {
+            $destination = $uploads.'/'.$path;
+            File::ensureDirectoryExists(dirname($destination), 0700);
+            if (($manifest['version'] ?? 1) === 2) {
+                $output = fopen($destination, 'xb');
+                if ($output === false) {
+                    throw new RuntimeException('No se pudo crear un adjunto restaurado.');
+                }
+                try {
+                    $actualHash = $this->decryptFile($this->safeFile($directory.'/uploads', $path.'.enc'), $output, $this->requiredEncryptionKey());
+                } finally {
+                    fclose($output);
+                }
+            } else {
+                $actualHash = copy($this->safeFile($directory.'/uploads', $path), $destination) ? hash_file('sha256', $destination) : false;
+            }
+            if ($actualHash !== $hash) {
                 throw new RuntimeException('No se pudo restaurar un adjunto.');
             }
         }
 
         return $uploads;
+    }
+
+    public function protectFile(string $source, string $destination): void
+    {
+        $this->encryptFile($source, $destination, $this->requiredEncryptionKey());
+    }
+
+    private function encryptionKey(): ?string
+    {
+        $encoded = config('backup.encryption_key');
+        if (! is_string($encoded) || trim($encoded) === '') {
+            return null;
+        }
+        $key = base64_decode($encoded, true);
+        if ($key === false || strlen($key) !== 32) {
+            throw new RuntimeException('BACKUP_ENCRYPTION_KEY debe contener 32 bytes codificados en base64.');
+        }
+
+        return $key;
+    }
+
+    private function requiredEncryptionKey(): string
+    {
+        return $this->encryptionKey() ?? throw new RuntimeException('Este respaldo está cifrado. Configura su BACKUP_ENCRYPTION_KEY.');
+    }
+
+    private function encryptFile(string $source, string $destination, string $key): void
+    {
+        $input = fopen($source, 'rb');
+        $output = fopen($destination, 'xb');
+        if ($input === false || $output === false) {
+            if (is_resource($input)) {
+                fclose($input);
+            }
+            throw new RuntimeException('No se pudo preparar el cifrado del respaldo.');
+        }
+
+        try {
+            $salt = random_bytes(self::SALT_BYTES);
+            $derivedKey = hash_hkdf('sha256', $key, 32, 'aula-backup-v1', $salt);
+            fwrite($output, self::ENCRYPTION_MAGIC.$salt);
+            $chunk = fread($input, self::CHUNK_SIZE);
+            if ($chunk === false) {
+                throw new RuntimeException('No se pudo leer un archivo del respaldo.');
+            }
+            $index = 0;
+            do {
+                $next = fread($input, self::CHUNK_SIZE);
+                if ($next === false) {
+                    throw new RuntimeException('No se pudo leer un archivo del respaldo.');
+                }
+                $final = $next === '' ? 1 : 0;
+                $nonce = random_bytes(self::NONCE_BYTES);
+                $aad = self::ENCRYPTION_MAGIC.$salt.pack('N', $index).chr($final);
+                $tag = '';
+                $ciphertext = openssl_encrypt($chunk, 'aes-256-gcm', $derivedKey, OPENSSL_RAW_DATA, $nonce, $tag, $aad, self::TAG_BYTES);
+                if ($ciphertext === false || strlen($tag) !== self::TAG_BYTES) {
+                    throw new RuntimeException('No se pudo cifrar un archivo del respaldo.');
+                }
+                fwrite($output, chr($final).pack('N', strlen($ciphertext)).$nonce.$tag.$ciphertext);
+                $chunk = $next;
+                $index++;
+            } while ($chunk !== '');
+        } finally {
+            fclose($input);
+            fclose($output);
+        }
+    }
+
+    private function decryptFile(string $source, $output, string $key): string
+    {
+        $input = fopen($source, 'rb');
+        if ($input === false) {
+            throw new RuntimeException('No se pudo abrir un archivo cifrado.');
+        }
+
+        $hash = hash_init('sha256');
+        $final = false;
+        try {
+            $magic = $this->readExact($input, strlen(self::ENCRYPTION_MAGIC));
+            if ($magic !== self::ENCRYPTION_MAGIC) {
+                throw new RuntimeException('Formato de cifrado no válido.');
+            }
+            $salt = $this->readExact($input, self::SALT_BYTES);
+            $derivedKey = hash_hkdf('sha256', $key, 32, 'aula-backup-v1', $salt);
+            $index = 0;
+            while (! feof($input)) {
+                $flagBytes = fread($input, 1);
+                if ($flagBytes === '' && feof($input)) {
+                    break;
+                }
+                if ($flagBytes === false || strlen($flagBytes) !== 1 || $final) {
+                    throw new RuntimeException('El respaldo cifrado está truncado.');
+                }
+                $flag = ord($flagBytes);
+                if (! in_array($flag, [0, 1], true)) {
+                    throw new RuntimeException('El respaldo cifrado tiene un bloque no válido.');
+                }
+                $lengthBytes = $this->readExact($input, 4);
+                $length = unpack('Nlength', $lengthBytes)['length'];
+                if ($length > self::CHUNK_SIZE) {
+                    throw new RuntimeException('El respaldo cifrado tiene un bloque no válido.');
+                }
+                $nonce = $this->readExact($input, self::NONCE_BYTES);
+                $tag = $this->readExact($input, self::TAG_BYTES);
+                $aad = self::ENCRYPTION_MAGIC.$salt.pack('N', $index).$flagBytes;
+                $plaintext = openssl_decrypt($this->readExact($input, $length), 'aes-256-gcm', $derivedKey, OPENSSL_RAW_DATA, $nonce, $tag, $aad);
+                if ($plaintext === false) {
+                    throw new RuntimeException('Falló la autenticación del respaldo cifrado.');
+                }
+                hash_update($hash, $plaintext);
+                if (is_resource($output) && fwrite($output, $plaintext) !== strlen($plaintext)) {
+                    throw new RuntimeException('No se pudo escribir un archivo descifrado.');
+                }
+                $final = $flag === 1;
+                $index++;
+            }
+        } finally {
+            fclose($input);
+        }
+        if (! $final) {
+            throw new RuntimeException('El respaldo cifrado está incompleto.');
+        }
+
+        return hash_final($hash);
+    }
+
+    private function readExact($stream, int $length): string
+    {
+        $value = '';
+        while (strlen($value) < $length && ! feof($stream)) {
+            $part = fread($stream, $length - strlen($value));
+            if ($part === false) {
+                break;
+            }
+            $value .= $part;
+        }
+        if (strlen($value) !== $length) {
+            throw new RuntimeException('El respaldo cifrado está truncado.');
+        }
+
+        return $value;
     }
 }

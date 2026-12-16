@@ -20,6 +20,23 @@ class BackupIntegrityTest extends TestCase
         return $disk->path('backup');
     }
 
+    private function encryptedBackup(): string
+    {
+        $root = $this->backup();
+        config(['backup.encryption_key' => base64_encode(str_repeat('k', 32))]);
+        $backup = app(SchoolBackup::class);
+        $backup->protectFile($root.'/database.sql', $root.'/database.sql.enc');
+        $backup->protectFile($root.'/uploads/student-documents/1/example.pdf', $root.'/uploads/student-documents/1/example.pdf.enc');
+        unlink($root.'/database.sql');
+        unlink($root.'/uploads/student-documents/1/example.pdf');
+        $manifest = json_decode(file_get_contents($root.'/manifest.json'), true, 512, JSON_THROW_ON_ERROR);
+        $manifest['version'] = 2;
+        $manifest['encrypted'] = true;
+        file_put_contents($root.'/manifest.json', json_encode($manifest, JSON_THROW_ON_ERROR));
+
+        return $root;
+    }
+
     public function test_verification_checks_database_and_attachments(): void
     {
         $root = $this->backup();
@@ -61,6 +78,28 @@ class BackupIntegrityTest extends TestCase
         $disk->put('backup/manifest.json', json_encode($manifest));
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('Inventario');
+        app(SchoolBackup::class)->verify($root);
+    }
+
+    public function test_encrypted_backup_is_authenticated_and_requires_the_original_key(): void
+    {
+        $root = $this->encryptedBackup();
+        $this->assertSame(['students' => 1], app(SchoolBackup::class)->verify($root)['tables']);
+        $this->assertFileDoesNotExist($root.'/database.sql');
+
+        config(['backup.encryption_key' => base64_encode(str_repeat('x', 32))]);
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('autenticación');
+        app(SchoolBackup::class)->verify($root);
+    }
+
+    public function test_truncated_encrypted_backup_is_rejected(): void
+    {
+        $root = $this->encryptedBackup();
+        $path = $root.'/database.sql.enc';
+        file_put_contents($path, substr(file_get_contents($path), 0, -5));
+
+        $this->expectException(RuntimeException::class);
         app(SchoolBackup::class)->verify($root);
     }
 }
