@@ -11,7 +11,7 @@ class Audit
     public static function record(string $action, Model $model, array $before = [], array $after = []): void
     {
         $redact = function (array $values): array {
-            foreach (['password', 'remember_token', 'request_id', 'path', 'logo_path'] as $key) {
+            foreach (['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes', 'request_id', 'path', 'logo_path'] as $key) {
                 if (array_key_exists($key, $values)) {
                     $values[$key] = '[oculto]';
                 }
