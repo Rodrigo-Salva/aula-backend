@@ -22,7 +22,7 @@ Los seeders no reemplazan contraseñas ni cuentas existentes. Cambia tu contrase
 
 ## Funcionalidades
 
-- Autenticación con tokens (Laravel Sanctum): inicio y cierre de sesión, cambio y recuperación de contraseña, expiración de tokens y límite de intentos.
+- Autenticación con tokens (Laravel Sanctum): inicio y cierre de sesión, cambio y recuperación de contraseña, expiración, límite de intentos, revisión/revocación de sesiones y verificación TOTP en dos pasos con códigos de recuperación de un solo uso.
 - Usuarios: creación, edición, cambio de rol, desactivación/reactivación y vinculación de apoderados o docentes. No se puede desactivar la propia cuenta ni quitar el último administrador activo.
 - Alumnos: documento único, datos personales y del apoderado, búsqueda, edición e inactivación.
 - Años escolares, niveles inicial/primaria/secundaria, secciones, vacantes y catálogo de cursos.
@@ -67,6 +67,12 @@ En desarrollo, `MAIL_MAILER=log` escribe el mensaje y su enlace en `storage/logs
 
 El envío real queda para cuando se configure el proveedor SMTP. La plantilla está en `deploy/production.env.example`.
 
+## Seguridad de la cuenta
+
+Cada usuario puede revisar y cerrar sus sesiones desde su perfil. Activar la verificación en dos pasos genera una clave TOTP compatible con aplicaciones de autenticación; la cuenta no queda protegida hasta confirmar un código válido. Al activarla se entregan ocho códigos de recuperación que se muestran una sola vez, se guardan únicamente como hashes y se consumen individualmente.
+
+Activar o desactivar la verificación, cambiar la contraseña o solicitar el cierre global revoca las demás sesiones. Para desactivar 2FA se exige la contraseña actual y un código temporal o de recuperación. Los secretos TOTP se cifran con `APP_KEY`: respalda esa clave de forma independiente, porque perderla impide validar los secretos existentes.
+
 ## Instalar en otro equipo
 
 Requiere PHP 8.3+ con PDO MySQL y SQLite (pruebas), mbstring, OpenSSL, XML, ctype, curl, fileinfo, DOM y tokenizer; Composer; MySQL 8. Para respaldos, también los ejecutables `mysql` y `mysqldump` en PATH.
@@ -108,7 +114,7 @@ php artisan school:backup
 php artisan school:restore storage/app/backups/NOMBRE_DEL_RESPALDO --database=aula_restaurada
 ```
 
-El respaldo contiene `database.sql`, un inventario `manifest.json` con cantidades por tabla y checksums SHA-256, y los documentos/logos referenciados por la base. Se guarda fuera de `public/`, en `storage/app/backups`. No incluye `.env`, `APP_KEY`, logs, capturas QA ni archivos huérfanos. Guarda `.env` y la clave de aplicación por separado en un lugar seguro y conserva una copia del respaldo fuera del equipo. El respaldo contiene información privada y no está cifrado por esta herramienta.
+El respaldo contiene el SQL, un inventario `manifest.json` con cantidades por tabla y checksums SHA-256, y los documentos/logos referenciados por la base. Se guarda fuera de `public/`, en `storage/app/backups`. No incluye `.env`, `APP_KEY`, logs, capturas QA ni archivos huérfanos. Cuando `BACKUP_ENCRYPTION_KEY` está configurada, el SQL y cada adjunto se cifran y autentican por bloques con AES-256-GCM; en producción la clave es obligatoria. Genera una clave con `php -r "echo base64_encode(random_bytes(32)), PHP_EOL;"`, consérvala fuera del servidor y no la reemplaces mientras existan respaldos que dependan de ella.
 
 En producción el comando exige mantenimiento. Detén también trabajos externos que escriban datos durante la copia; la transacción del dump protege MySQL, mientras el mantenimiento permite coordinar los adjuntos y el inventario:
 
@@ -118,7 +124,7 @@ php artisan school:backup
 php artisan up
 ```
 
-Revisa el resultado antes de considerar válida la copia. Un directorio sin `manifest.json` está incompleto. Programa este procedimiento y la copia externa con el programador del servidor; la frecuencia y retención se decidirán al contratar alojamiento. Si `mysql` o `mysqldump` no están en PATH, configura `MYSQL_BINARY` y `MYSQLDUMP_BINARY` con sus rutas completas.
+Revisa el resultado antes de considerar válida la copia. Un directorio sin `manifest.json` está incompleto. Los respaldos cifrados necesitan la misma `BACKUP_ENCRYPTION_KEY` para verificarse y restaurarse; perderla hace irrecuperables los datos. Programa este procedimiento y la copia externa con el programador del servidor; la frecuencia y retención se decidirán al contratar alojamiento. Si `mysql` o `mysqldump` no están en PATH, configura `MYSQL_BINARY` y `MYSQLDUMP_BINARY` con sus rutas completas.
 
 La restauración solo acepta una base que **no exista**, distinta de la activa, y necesita permiso `CREATE DATABASE`. Valida checksums, importa el SQL y compara las cantidades de registros. Los adjuntos se copian a un directorio nuevo bajo `storage/app/restores`. La base y los archivos que usa la aplicación se conservan. Si la importación falla, puede quedar una base destino parcial; no la uses como restauración válida.
 
@@ -133,7 +139,9 @@ La aplicación está preparada para un servidor PHP/MySQL; dominio, alojamiento 
 3. Ejecutar `php artisan migrate --force` sin datos demo y crear el primer administrador con `php artisan school:admin admin@tu-colegio.example "Administrador"`. La contraseña se pide oculta.
 4. Configurar el servidor con raíz en `public/`; `deploy/nginx.conf.example` es una plantilla que requiere adaptar dominio, certificado, rutas y socket PHP-FPM. Dar escritura al proceso web únicamente donde la aplicación lo necesita: `storage/` y `bootstrap/cache/`. Ajustar PHP `upload_max_filesize` a 5M o más y `post_max_size` a 8M o más.
 5. Ejecutar `php artisan config:cache`, `php artisan route:cache` y `php artisan school:check --production`.
-6. Probar acceso, recuperación por correo, subida/descarga privada y una restauración antes de habilitar uso real. Configurar respaldos externos y revisar `/up` como comprobación de disponibilidad.
+6. Mantener los workers de cola con Supervisor usando `deploy/supervisor.conf.example`. Reiniciarlos después de cada despliegue con `php artisan queue:restart`.
+7. Ejecutar el scheduler cada minuto (`* * * * * cd /var/www/aula && php artisan schedule:run >> /dev/null 2>&1`). Este proceso publica comunicados programados; si no está activo, permanecerán pendientes.
+8. Probar acceso, recuperación por correo, subida/descarga privada y una restauración antes de habilitar uso real. Configurar respaldos externos; usar `/up` para liveness y `/api/health/ready` para comprobar base, caché, almacenamiento y cola. Cada respuesta incluye `X-Request-ID`, que también se adjunta al contexto de logs JSON para correlacionar incidentes.
 
 `school:check --production` valida configuración, no certifica entrega de correo ni el certificado HTTPS. No publicar `.env`, copias SQL ni `storage/`. Los recibos son constancias internas: no hay integración tributaria ni cobros mediante una pasarela de pago.
 
