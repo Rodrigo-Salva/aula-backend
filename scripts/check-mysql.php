@@ -1,13 +1,5 @@
 <?php
 
-// Integration check on the configured local MySQL database. All changes roll back.
-require __DIR__.'/../vendor/autoload.php';
-$app = require __DIR__.'/../bootstrap/app.php';
-$app->make(Kernel::class)->bootstrap();
-if (! $app->environment('local') || config('database.default') !== 'mysql') {
-    fwrite(STDERR, "Esta comprobación requiere MySQL y APP_ENV=local.\n");
-    exit(1);
-}
 use App\Actions\v1\Enrollment\ChangeEnrollmentStatusAction;
 use App\Actions\v1\Enrollment\EnrollStudentAction;
 use App\DTOs\v1\Enrollment\ChangeEnrollmentStatusDto;
@@ -20,6 +12,15 @@ use App\Models\User;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+
+// Integration check on the configured local MySQL database. All changes roll back.
+require __DIR__.'/../vendor/autoload.php';
+$app = require __DIR__.'/../bootstrap/app.php';
+$app->make(Kernel::class)->bootstrap();
+if (! $app->environment('local') || config('database.default') !== 'mysql') {
+    fwrite(STDERR, "Esta comprobación requiere MySQL y APP_ENV=local.\n");
+    exit(1);
+}
 
 DB::beginTransaction();
 try {
