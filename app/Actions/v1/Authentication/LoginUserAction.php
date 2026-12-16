@@ -8,6 +8,7 @@ use App\DTOs\v1\Authentication\LoginDto;
 use App\Http\Controllers\API\v1\Helpers\ApiResponse;
 use App\Http\Resources\v1\UserResource;
 use App\Models\User;
+use App\Services\TwoFactorAuthentication;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
@@ -22,9 +23,12 @@ class LoginUserAction
 
     protected $token;
 
-    public function __construct(User $element)
+    private TwoFactorAuthentication $twoFactor;
+
+    public function __construct(User $element, ?TwoFactorAuthentication $twoFactor = null)
     {
         $this->element = $element;
+        $this->twoFactor = $twoFactor ?? app(TwoFactorAuthentication::class);
     }
 
     public function execute(LoginDto $dto): JsonResponse
@@ -41,6 +45,9 @@ class LoginUserAction
             && ($user->role !== 'docente' || $user->teacher?->active);
         if (! $valid) {
             throw ValidationException::withMessages(['email' => trans('api.invalid_credentials')]);
+        }
+        if ($user->two_factor_confirmed_at && (! $dto->twoFactorCode || ! $this->twoFactor->verifyOrConsume($user, $dto->twoFactorCode))) {
+            throw ValidationException::withMessages(['two_factor_code' => 'Ingresa un código válido de tu aplicación o un código de recuperación.']);
         }
         $this->element = $user;
         $this->token = $user->createToken($dto->deviceName ?? 'api')->plainTextToken;

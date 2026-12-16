@@ -23,6 +23,7 @@ class UserResource extends JsonResource
             'roles' => $this->roles()->get(['roles.id', 'roles.name', 'roles.slug'])->map->only(['id', 'name', 'slug']),
             'permissions' => $this->permissionKeys(),
             'active' => $this->active,
+            'two_factor_enabled' => $this->two_factor_confirmed_at !== null,
             'teacher_id' => $this->teacher_id,
             'school' => $this->school ? [
                 'id' => $this->school->id,
