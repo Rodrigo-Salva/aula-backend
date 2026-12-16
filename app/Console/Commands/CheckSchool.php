@@ -34,6 +34,9 @@ class CheckSchool extends Command
             $checks['CORS limitado al frontend'] = config('cors.allowed_origins') !== [] && ! in_array('*', config('cors.allowed_origins'), true);
             $checks['Correo de salida configurado'] = ! in_array(config('mail.default'), ['log', 'array'], true) && filled(config('mail.from.address'));
             $checks['Cuenta de base distinta de root'] = config('database.connections.'.config('database.default').'.username') !== 'root';
+            $checks['Cola asíncrona configurada'] = ! in_array(config('queue.default'), ['sync', 'null'], true);
+            $backupKey = base64_decode((string) config('backup.encryption_key'), true);
+            $checks['Respaldos cifrados configurados'] = $backupKey !== false && strlen($backupKey) === 32;
         }
         foreach ($checks as $label => $ok) {
             $this->line(($ok ? 'OK   ' : 'FALTA ').$label);

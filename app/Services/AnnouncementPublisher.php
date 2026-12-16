@@ -2,10 +2,10 @@
 
 namespace App\Services;
 
+use App\Jobs\SendAnnouncementEmail;
 use App\Models\Announcement;
 use App\Models\NotificationDelivery;
 use App\Models\User;
-use App\Notifications\AnnouncementNotification;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -31,8 +31,7 @@ class AnnouncementPublisher
             foreach ($recipients as $user) {
                 $delivery = NotificationDelivery::where(['announcement_id' => $announcement->id, 'user_id' => $user->id, 'channel' => 'email'])->firstOrFail();
                 try {
-                    $user->notify(new AnnouncementNotification($announcement));
-                    $delivery->update(['status' => 'sent', 'sent_at' => now(), 'error' => null]);
+                    SendAnnouncementEmail::dispatch($announcement->school_id, $announcement->id, $user->id, $delivery->id);
                 } catch (Throwable $exception) {
                     report($exception);
                     $delivery->update(['status' => 'failed', 'error' => mb_substr($exception->getMessage(), 0, 500)]);
