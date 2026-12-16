@@ -31,6 +31,12 @@ Route::prefix('auth')->middleware('throttle:5,1')->group(function () {
 Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::prefix('auth')->group(function () {
         Route::get('me', [AuthController::class, 'me']);
+        Route::get('sessions', [AuthController::class, 'sessions']);
+        Route::delete('sessions/{token}', [AuthController::class, 'revokeSession'])->whereNumber('token');
+        Route::delete('sessions', [AuthController::class, 'revokeOtherSessions']);
+        Route::post('two-factor/setup', [AuthController::class, 'setupTwoFactor']);
+        Route::post('two-factor/confirm', [AuthController::class, 'confirmTwoFactor']);
+        Route::delete('two-factor', [AuthController::class, 'disableTwoFactor']);
         Route::post('logout', [AuthController::class, 'logout']);
         Route::put('password', [AuthController::class, 'updatePassword']);
     });

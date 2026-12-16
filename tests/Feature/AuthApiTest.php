@@ -9,6 +9,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
+use OTPHP\TOTP;
 use Tests\TestCase;
 
 class AuthApiTest extends TestCase
@@ -80,6 +82,85 @@ class AuthApiTest extends TestCase
 
         $this->assertTrue(Hash::check('NuevaClave123', $user->fresh()->password));
         $this->assertSame(1, $user->tokens()->count());
+    }
+
+    public function test_user_can_review_and_revoke_other_sessions(): void
+    {
+        $user = User::factory()->create();
+        $current = $user->createToken('Chrome en Windows')->plainTextToken;
+        $other = $user->createToken('Teléfono')->accessToken;
+
+        $this->withToken($current)->getJson('/api/v1/auth/sessions')->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonFragment(['name' => 'Chrome en Windows', 'current' => true])
+            ->assertJsonFragment(['name' => 'Teléfono', 'current' => false]);
+
+        $this->deleteJson("/api/v1/auth/sessions/{$other->id}")->assertOk();
+        $this->assertDatabaseMissing('personal_access_tokens', ['id' => $other->id]);
+
+        $currentId = $user->tokens()->firstOrFail()->id;
+        $this->deleteJson("/api/v1/auth/sessions/{$currentId}")->assertUnprocessable();
+
+        $user->createToken('Otra sesión');
+        $this->deleteJson('/api/v1/auth/sessions')->assertOk();
+        $this->assertSame(1, $user->tokens()->count());
+    }
+
+    public function test_api_responses_include_defensive_security_headers(): void
+    {
+        $requestId = (string) Str::uuid();
+        $this->withHeader('X-Request-ID', $requestId)->getJson('/api/v1/school')->assertOk()
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('X-Frame-Options', 'DENY')
+            ->assertHeader('Referrer-Policy', 'no-referrer')
+            ->assertHeader('Content-Security-Policy', "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
+            ->assertHeader('X-Request-ID', $requestId);
+
+        $generated = $this->withHeader('X-Request-ID', "invalid\nvalue")->getJson('/api/v1/school')->assertOk()->headers->get('X-Request-ID');
+        $this->assertTrue(Str::isUuid($generated));
+    }
+
+    public function test_readiness_endpoint_checks_critical_dependencies_without_exposing_details(): void
+    {
+        $this->getJson('/api/health/ready')->assertOk()
+            ->assertJsonPath('status', 'ok')
+            ->assertJsonPath('checks.database', true)
+            ->assertJsonPath('checks.cache', true)
+            ->assertJsonPath('checks.storage', true)
+            ->assertJsonPath('checks.queue', true)
+            ->assertJsonMissingPath('exception');
+    }
+
+    public function test_two_factor_authentication_setup_login_recovery_and_disable_flow(): void
+    {
+        $user = User::factory()->create(['password' => 'Correcta12345']);
+        $this->asUser($user)->postJson('/api/v1/auth/two-factor/setup', ['current_password' => 'incorrecta'])
+            ->assertJsonValidationErrors('current_password');
+        $setup = $this->postJson('/api/v1/auth/two-factor/setup', ['current_password' => 'Correcta12345'])->assertOk()
+            ->assertJsonStructure(['data' => ['secret', 'provisioning_uri']]);
+        $secret = $setup->json('data.secret');
+        $this->assertStringStartsWith('otpauth://totp/', $setup->json('data.provisioning_uri'));
+        $this->assertNotSame($secret, $user->getRawOriginal('two_factor_secret'));
+
+        $code = TOTP::createFromSecret($secret)->now();
+        $recoveryCodes = $this->postJson('/api/v1/auth/two-factor/confirm', ['code' => $code])->assertOk()
+            ->assertJsonCount(8, 'data.recovery_codes')->json('data.recovery_codes');
+        $this->getJson('/api/v1/auth/me')->assertOk()->assertJsonPath('data.two_factor_enabled', true)->assertJsonMissing(['two_factor_secret']);
+
+        $this->asGuest()->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => 'Correcta12345'])
+            ->assertJsonValidationErrors('two_factor_code');
+        $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => 'Correcta12345', 'two_factor_code' => '000000'])
+            ->assertJsonValidationErrors('two_factor_code');
+        $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => 'Correcta12345', 'two_factor_code' => $code])->assertOk();
+
+        $recoveryLogin = $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => 'Correcta12345', 'two_factor_code' => $recoveryCodes[0]])->assertOk();
+        $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => 'Correcta12345', 'two_factor_code' => $recoveryCodes[0]])
+            ->assertJsonValidationErrors('two_factor_code');
+
+        $token = $recoveryLogin->json('data.token');
+        $disableCode = TOTP::createFromSecret($secret)->now();
+        $this->withToken($token)->deleteJson('/api/v1/auth/two-factor', ['current_password' => 'Correcta12345', 'code' => $disableCode])->assertOk();
+        $this->assertNull($user->fresh()->two_factor_confirmed_at);
     }
 
     public function test_recovery_email_links_to_the_frontend_and_response_is_generic(): void
