@@ -163,6 +163,20 @@ class AuthApiTest extends TestCase
         $this->assertNull($user->fresh()->two_factor_confirmed_at);
     }
 
+    public function test_sensitive_account_changes_are_rate_limited(): void
+    {
+        $user = User::factory()->create(['password' => 'Correcta12345']);
+        $this->asUser($user);
+
+        for ($attempt = 0; $attempt < 6; $attempt++) {
+            $this->postJson('/api/v1/auth/two-factor/setup', ['current_password' => 'incorrecta'])
+                ->assertJsonValidationErrors('current_password');
+        }
+
+        $this->postJson('/api/v1/auth/two-factor/setup', ['current_password' => 'incorrecta'])
+            ->assertTooManyRequests();
+    }
+
     public function test_recovery_email_links_to_the_frontend_and_response_is_generic(): void
     {
         Notification::fake();

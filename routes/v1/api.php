@@ -34,11 +34,13 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::get('sessions', [AuthController::class, 'sessions']);
         Route::delete('sessions/{token}', [AuthController::class, 'revokeSession'])->whereNumber('token');
         Route::delete('sessions', [AuthController::class, 'revokeOtherSessions']);
-        Route::post('two-factor/setup', [AuthController::class, 'setupTwoFactor']);
-        Route::post('two-factor/confirm', [AuthController::class, 'confirmTwoFactor']);
-        Route::delete('two-factor', [AuthController::class, 'disableTwoFactor']);
+        Route::middleware('throttle:6,1')->group(function () {
+            Route::post('two-factor/setup', [AuthController::class, 'setupTwoFactor']);
+            Route::post('two-factor/confirm', [AuthController::class, 'confirmTwoFactor']);
+            Route::delete('two-factor', [AuthController::class, 'disableTwoFactor']);
+            Route::put('password', [AuthController::class, 'updatePassword']);
+        });
         Route::post('logout', [AuthController::class, 'logout']);
-        Route::put('password', [AuthController::class, 'updatePassword']);
     });
 
     // Cada recurso se autoriza con su Policy (StudentPolicy::view para familias).
