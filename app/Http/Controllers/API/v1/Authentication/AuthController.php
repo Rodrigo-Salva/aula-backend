@@ -15,8 +15,6 @@ use App\Models\User;
 use App\Services\TwoFactorAuthentication;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
@@ -72,39 +70,14 @@ class AuthController extends Controller
     public function setupTwoFactor(Request $request, TwoFactorAuthentication $twoFactor): JsonResponse
     {
         $data = $request->validate(['current_password' => ['required', 'string']]);
-        $user = $request->user();
-        abort_if($user->two_factor_confirmed_at, 409, 'La verificación en dos pasos ya está activa.');
-        if (! Hash::check($data['current_password'], $user->password)) {
-            throw ValidationException::withMessages(['current_password' => trans('auth.password')]);
-        }
-        $user->forceFill([
-            'two_factor_secret' => $twoFactor->newSecret(),
-            'two_factor_recovery_codes' => null,
-            'two_factor_confirmed_at' => null,
-        ])->save();
 
-        return response()->json(['data' => [
-            'secret' => $user->two_factor_secret,
-            'provisioning_uri' => $twoFactor->provisioningUri($user),
-        ]]);
+        return response()->json(['data' => $twoFactor->beginSetup($request->user(), $data['current_password'])]);
     }
 
     public function confirmTwoFactor(Request $request, TwoFactorAuthentication $twoFactor): JsonResponse
     {
         $data = $request->validate(['code' => ['required', 'digits:6']]);
-        $user = $request->user();
-        abort_if($user->two_factor_confirmed_at, 409, 'La verificación en dos pasos ya está activa.');
-        if (! $user->two_factor_secret || ! $twoFactor->verifyTotp($user, $data['code'])) {
-            throw ValidationException::withMessages(['code' => 'El código de verificación no es válido.']);
-        }
-
-        $recoveryCodes = $twoFactor->generateRecoveryCodes();
-        $user->forceFill([
-            'two_factor_recovery_codes' => $twoFactor->hashRecoveryCodes($recoveryCodes),
-            'two_factor_confirmed_at' => now(),
-        ])->save();
-        $currentId = $user->currentAccessToken()?->getKey();
-        $user->tokens()->when($currentId, fn ($query) => $query->whereKeyNot($currentId))->delete();
+        $recoveryCodes = $twoFactor->confirmSetup($request->user(), $data['code']);
 
         return response()->json(['message' => 'Verificación en dos pasos activada.', 'data' => ['recovery_codes' => $recoveryCodes]]);
     }
@@ -115,21 +88,7 @@ class AuthController extends Controller
             'current_password' => ['required', 'string'],
             'code' => ['required', 'string', 'max:32'],
         ]);
-        $user = $request->user();
-        if (! Hash::check($data['current_password'], $user->password)) {
-            throw ValidationException::withMessages(['current_password' => trans('auth.password')]);
-        }
-        if (! $user->two_factor_confirmed_at || ! $twoFactor->verifyOrConsume($user, $data['code'])) {
-            throw ValidationException::withMessages(['code' => 'El código de verificación no es válido.']);
-        }
-
-        $user->forceFill([
-            'two_factor_secret' => null,
-            'two_factor_recovery_codes' => null,
-            'two_factor_confirmed_at' => null,
-        ])->save();
-        $currentId = $user->currentAccessToken()?->getKey();
-        $user->tokens()->when($currentId, fn ($query) => $query->whereKeyNot($currentId))->delete();
+        $twoFactor->disable($request->user(), $data['current_password'], $data['code']);
 
         return ApiResponse::createResponse()->withMessage('Verificación en dos pasos desactivada.')->build();
     }
