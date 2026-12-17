@@ -71,6 +71,8 @@ El envío real queda para cuando se configure el proveedor SMTP. La plantilla es
 
 Cada usuario puede revisar y cerrar sus sesiones desde su perfil. Activar la verificación en dos pasos genera una clave TOTP compatible con aplicaciones de autenticación; la cuenta no queda protegida hasta confirmar un código válido. Al activarla se entregan ocho códigos de recuperación que se muestran una sola vez, se guardan únicamente como hashes y se consumen individualmente.
 
+Las cuentas de **Aula Central** usan el mismo segundo factor y pueden configurarlo desde el botón de seguridad del panel. Esto protege el acceso que aprovisiona o suspende instituciones; no se comparte el secreto entre una cuenta central y las cuentas de cada colegio.
+
 Activar o desactivar la verificación, cambiar la contraseña o solicitar el cierre global revoca las demás sesiones. Para desactivar 2FA se exige la contraseña actual y un código temporal o de recuperación. Los secretos TOTP se cifran con `APP_KEY`: respalda esa clave de forma independiente, porque perderla impide validar los secretos existentes.
 
 ## Instalar en otro equipo
