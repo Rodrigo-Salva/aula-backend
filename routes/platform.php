@@ -9,6 +9,11 @@ Route::prefix('auth')->group(function () {
     Route::middleware(['auth:sanctum', 'platform'])->group(function () {
         Route::get('me', [PlatformAuthController::class, 'me']);
         Route::post('logout', [PlatformAuthController::class, 'logout']);
+        Route::middleware('throttle:6,1')->group(function () {
+            Route::post('two-factor/setup', [PlatformAuthController::class, 'setupTwoFactor']);
+            Route::post('two-factor/confirm', [PlatformAuthController::class, 'confirmTwoFactor']);
+            Route::delete('two-factor', [PlatformAuthController::class, 'disableTwoFactor']);
+        });
     });
 });
 
