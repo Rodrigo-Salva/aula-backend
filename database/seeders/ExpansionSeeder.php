@@ -23,7 +23,9 @@ class ExpansionSeeder extends Seeder
             throw new \RuntimeException('Demostración solo disponible en local/testing.');
         }
         DB::transaction(function () {
-            SchoolSetting::firstOrCreate(['id' => 1], ['name' => 'Mi Colegio', 'accent' => '#25765b']);
+            if (! SchoolSetting::query()->where('school_id', 1)->exists()) {
+                SchoolSetting::create(['name' => 'Mi Colegio', 'accent' => '#25765b']);
+            }
             $student = Student::where('document', 'DEMO0001')->first();
             $admin = User::where('email', 'admin@aula.local')->where('role', 'admin')->first();
             if (! $student || ! $admin) {
@@ -51,7 +53,7 @@ class ExpansionSeeder extends Seeder
                 }
                 Grade::firstOrCreate(['enrollment_id' => $enrollment->id, 'course_id' => $course->id, 'term' => 1], ['user_id' => $admin->id, 'mark' => 'A', 'comment' => 'Calificación ficticia de demostración.']);
             }
-            $charge = Charge::firstOrCreate(['enrollment_id' => $enrollment->id, 'concept' => 'Pensión de demostración', 'due_on' => '2026-11-10'], ['amount_cents' => 25000]);
+            $charge = Charge::firstOrCreate(['enrollment_id' => $enrollment->id, 'concept' => 'Pensión de demostración', 'due_on' => now()->year.'-11-10'], ['amount_cents' => 25000]);
             if (! $charge->payments()->exists() && ! $charge->cancelled_at) {
                 (new RegisterPaymentAction($charge))->execute(RegisterPaymentDto::fromArray(['amount' => '100.00', 'paid_on' => now()->toDateString(), 'method' => 'Efectivo', 'reference' => 'Ejemplo ficticio', 'request_id' => '3df123c5-3950-4207-9476-314c3d20508c'], $admin->id));
             }

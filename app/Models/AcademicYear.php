@@ -34,18 +34,22 @@ class AcademicYear extends Model
 
     protected static function booted(): void
     {
-        static::created(function (AcademicYear $year) {
-            $start = Carbon::parse($year->starts_on);
-            $end = Carbon::parse($year->ends_on);
-            $days = max(4, $start->diffInDays($end) + 1);
-            for ($number = 1; $number <= 4; $number++) {
-                $year->terms()->create([
-                    'number' => $number,
-                    'name' => $number.'.º bimestre',
-                    'starts_on' => $start->copy()->addDays((int) floor(($number - 1) * $days / 4)),
-                    'ends_on' => $number === 4 ? $end : $start->copy()->addDays((int) floor($number * $days / 4) - 1),
-                ]);
-            }
-        });
+        static::created(fn (AcademicYear $year) => $year->createDefaultTerms());
+    }
+
+    /** Divide el año en cuatro bimestres consecutivos. */
+    public function createDefaultTerms(): void
+    {
+        $start = Carbon::parse($this->starts_on);
+        $end = Carbon::parse($this->ends_on);
+        $days = max(4, $start->diffInDays($end) + 1);
+        for ($number = 1; $number <= 4; $number++) {
+            $this->terms()->create([
+                'number' => $number,
+                'name' => $number.'.º bimestre',
+                'starts_on' => $start->copy()->addDays((int) floor(($number - 1) * $days / 4)),
+                'ends_on' => $number === 4 ? $end : $start->copy()->addDays((int) floor($number * $days / 4) - 1),
+            ]);
+        }
     }
 }

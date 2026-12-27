@@ -26,7 +26,14 @@ class DatabaseSeeder extends Seeder
             throw new \RuntimeException('Los datos de demostración solo se permiten en local o testing.');
         }
         $admin = User::firstOrCreate(['email' => 'admin@aula.local'], ['name' => 'Administrador', 'password' => 'Aula2026!Demo', 'role' => 'admin']);
-        $year = AcademicYear::firstOrCreate(['name' => '2026'], ['starts_on' => '2026-03-09', 'ends_on' => '2026-12-18', 'is_open' => true]);
+        $current = now()->year;
+        $year = AcademicYear::firstOrCreate(['name' => (string) $current], ['starts_on' => "$current-03-09", 'ends_on' => "$current-12-18", 'is_open' => true]);
+        // Este seeder corre sin eventos de modelo, así que los bimestres se crean aquí.
+        if ($year->terms()->doesntExist()) {
+            $year->createDefaultTerms();
+        }
+        // Hoy, recortado al año escolar: el seeder debe funcionar también en vacaciones.
+        $enrolledOn = min(max(now()->toDateString(), $year->starts_on->toDateString()), $year->ends_on->toDateString());
         $courses = collect(['Matemática', 'Comunicación', 'Ciencia y Tecnología', 'Personal Social', 'Educación Física', 'Arte y Cultura', 'Inglés'])->map(fn ($name) => Course::firstOrCreate(['name' => $name]));
         $rooms = collect();
         foreach ([1, 2, 3, 4, 5, 6] as $grade) {
@@ -38,7 +45,7 @@ class DatabaseSeeder extends Seeder
         foreach ($names as $index => [$first, $last]) {
             $student = Student::firstOrCreate(['document' => 'DEMO'.str_pad((string) ($index + 1), 4, '0', STR_PAD_LEFT)], ['first_name' => $first, 'last_name' => $last, 'birth_date' => '2016-05-12', 'guardian_name' => 'Apoderado de '.$first, 'guardian_phone' => '000000000', 'active' => true, 'address' => 'Datos ficticios de demostración']);
             if ($index < 6 && ! $student->enrollments()->where('academic_year_id', $year->id)->exists()) {
-                (new EnrollStudentAction(new Enrollment))->execute(EnrollStudentDto::fromArray(['student_id' => $student->id, 'classroom_id' => $rooms[$index]->id, 'notes' => 'Registro ficticio de demostración.'], $admin->id));
+                (new EnrollStudentAction(new Enrollment))->execute(EnrollStudentDto::fromArray(['student_id' => $student->id, 'classroom_id' => $rooms[$index]->id, 'enrolled_on' => $enrolledOn, 'notes' => 'Registro ficticio de demostración.'], $admin->id));
             }
         }
         $this->call(ExpansionSeeder::class);
