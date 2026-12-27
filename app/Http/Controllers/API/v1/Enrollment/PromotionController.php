@@ -11,6 +11,7 @@ use App\Http\Resources\v1\EnrollmentResource;
 use App\Models\Classroom;
 use App\Models\Enrollment;
 use App\Services\PromotionRules;
+use App\Support\Tenancy\SchoolRule;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -19,7 +20,7 @@ class PromotionController extends Controller
     /** Vista previa de una renovación: alumnos de origen, secciones destino compatibles y vacantes. */
     public function preview(Request $request, PromotionRules $rules): JsonResponse
     {
-        $data = $request->validate(['source_id' => ['nullable', 'integer', 'exists:classrooms,id'], 'target_id' => ['nullable', 'integer', 'exists:classrooms,id']]);
+        $data = $request->validate(['source_id' => ['nullable', 'integer', SchoolRule::exists('classrooms')], 'target_id' => ['nullable', 'integer', SchoolRule::exists('classrooms')]]);
         $classrooms = Classroom::with('academicYear')->withCount(['enrollments as occupied' => fn ($query) => $query->where('status', 'active')])
             ->orderByDesc('academic_year_id')->orderBy('level')->orderBy('grade')->orderBy('section')->get();
         $source = isset($data['source_id']) ? $classrooms->firstWhere('id', (int) $data['source_id']) : null;

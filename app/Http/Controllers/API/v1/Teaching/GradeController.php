@@ -13,6 +13,7 @@ use App\Models\Enrollment;
 use App\Models\Grade;
 use App\Services\GradeSheet;
 use App\Services\TeachingAccess;
+use App\Support\Tenancy\SchoolRule;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -24,7 +25,7 @@ class GradeController extends Controller
     /** Secciones accesibles y, si se indica sección y curso, el registro de notas del bimestre. */
     public function index(Request $request): JsonResponse
     {
-        $data = $request->validate(['classroom_id' => ['nullable', 'integer', 'exists:classrooms,id'], 'course_id' => ['nullable', 'integer', 'exists:courses,id'], 'term' => ['nullable', 'integer', 'between:1,4']]);
+        $data = $request->validate(['classroom_id' => ['nullable', 'integer', SchoolRule::exists('classrooms')], 'course_id' => ['nullable', 'integer', SchoolRule::exists('courses')], 'term' => ['nullable', 'integer', 'between:1,4']]);
         $courseId = isset($data['course_id']) ? (int) $data['course_id'] : null;
         $term = (int) ($data['term'] ?? 1);
         $classroom = isset($data['classroom_id']) ? $this->grades->classroomFor($request->user(), (int) $data['classroom_id'], $courseId) : null;

@@ -12,6 +12,7 @@ use App\Models\Attendance;
 use App\Models\Classroom;
 use App\Services\EnrollmentTimeline;
 use App\Services\TeachingAccess;
+use App\Support\Tenancy\SchoolRule;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -20,7 +21,7 @@ class AttendanceController extends Controller
     /** Secciones a las que el usuario tiene acceso y, si se indica una, su lista del día. */
     public function index(Request $request, EnrollmentTimeline $timeline): JsonResponse
     {
-        $data = $request->validate(['classroom_id' => ['nullable', 'integer', 'exists:classrooms,id'], 'on_date' => ['nullable', 'date_format:Y-m-d']]);
+        $data = $request->validate(['classroom_id' => ['nullable', 'integer', SchoolRule::exists('classrooms')], 'on_date' => ['nullable', 'date_format:Y-m-d']]);
         $date = $data['on_date'] ?? now()->toDateString();
         $classroom = isset($data['classroom_id']) ? Classroom::with('academicYear')->find($data['classroom_id']) : null;
         if ($classroom) {

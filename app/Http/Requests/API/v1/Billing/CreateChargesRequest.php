@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\API\v1\Billing;
 
+use App\Support\Tenancy\SchoolRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class CreateChargesRequest extends FormRequest
@@ -14,7 +15,7 @@ class CreateChargesRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'enrollment_id' => ['required', 'integer', 'exists:enrollments,id'],
+            'enrollment_id' => ['required', 'integer', SchoolRule::exists('enrollments')],
             'concept' => ['required', 'string', 'max:100'],
             'amount' => ['required', 'string'],
             'due_on' => ['required', 'date_format:Y-m-d'],
