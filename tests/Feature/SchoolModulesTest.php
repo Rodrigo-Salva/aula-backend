@@ -313,7 +313,7 @@ class SchoolModulesTest extends TestCase
     {
         Storage::fake('local');
         $this->postJson('/api/v1/settings', ['name' => 'Colegio Horizonte', 'accent' => '#336699', 'logo' => UploadedFile::fake()->image('logo.png')])->assertSuccessful();
-        $this->assertDatabaseHas('school_settings', ['id' => 1, 'name' => 'Colegio Horizonte']);
+        $this->assertDatabaseHas('school_settings', ['school_id' => 1, 'name' => 'Colegio Horizonte']);
         $this->getJson('/api/v1/school/logo')->assertOk();
         $this->getJson('/api/v1/school')->assertOk()->assertJsonPath('data.name', 'Colegio Horizonte');
         $this->postJson('/api/v1/settings', ['name' => 'Colegio', 'accent' => 'red;display:none'])->assertJsonValidationErrors('accent');

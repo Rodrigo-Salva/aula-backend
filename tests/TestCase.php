@@ -10,11 +10,19 @@ use App\Models\Charge;
 use App\Models\Enrollment;
 use App\Models\Payment;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Laravel\Sanctum\Sanctum;
 
 abstract class TestCase extends BaseTestCase
 {
+    /** Los datos de las pruebas pertenecen al año escolar 2026: el reloj no debe depender del día real. */
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Carbon::setTestNow('2026-11-20 10:00:00');
+    }
+
     /**
      * Autentica las siguientes peticiones como $user (token Sanctum).
      * Reinicia los guards para poder cambiar de usuario dentro de una misma prueba.
