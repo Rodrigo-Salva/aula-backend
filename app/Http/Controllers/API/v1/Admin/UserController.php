@@ -17,6 +17,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Support\Facades\Gate;
 
 class UserController extends Controller implements HasMiddleware
 {
@@ -51,6 +52,8 @@ class UserController extends Controller implements HasMiddleware
 
     public function students(LinkGuardianStudentsRequest $request, User $user): JsonResponse
     {
+        Gate::authorize('update', $user);
+
         return (new LinkGuardianStudentsAction($user))->execute(LinkGuardianStudentsDto::fromRequest($request));
     }
 }

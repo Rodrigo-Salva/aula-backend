@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\API\v1\User;
 
+use App\Support\Tenancy\SchoolRule;
 use Illuminate\Validation\Rules\Password;
 
 class StoreUserRequest extends UserRequest
@@ -11,7 +12,7 @@ class StoreUserRequest extends UserRequest
         return $this->baseRules() + [
             'password' => ['required', 'confirmed', Password::min(10)->letters()->numbers()],
             'student_ids' => ['required_if:role,apoderado', 'nullable', 'array'],
-            'student_ids.*' => ['integer', 'distinct', 'exists:students,id'],
+            'student_ids.*' => ['integer', 'distinct', SchoolRule::exists('students')],
         ];
     }
 }

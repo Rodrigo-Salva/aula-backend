@@ -99,6 +99,21 @@ class User extends Authenticatable
         return self::LEGACY_PERMISSIONS[$this->role] ?? [];
     }
 
+    /** Permisos que otorga un perfil base en este colegio. */
+    public static function permissionKeysForRole(string $slug): array
+    {
+        $role = Role::query()->where('slug', $slug)->first();
+
+        return $role ? $role->permissions()->pluck('key')->all() : (self::LEGACY_PERMISSIONS[$slug] ?? []);
+    }
+
+    /** Solo se pueden otorgar permisos que uno ya tiene; la administración completa, todos. */
+    public function canGrant(array $keys): bool
+    {
+        return $this->hasPermission('settings.manage')
+            || collect($keys)->every(fn (string $key) => $this->hasPermission($key));
+    }
+
     public function syncLegacyRole(): void
     {
         $role = Role::query()->where('slug', $this->role)->first();

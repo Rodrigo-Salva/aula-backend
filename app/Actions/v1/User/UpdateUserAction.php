@@ -9,6 +9,7 @@ use App\DTOs\v1\User\UpdateUserDto;
 use App\Http\Controllers\API\v1\Helpers\ApiResponse;
 use App\Http\Resources\v1\UserResource;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -36,7 +37,7 @@ class UpdateUserAction
             // Bloqueo en orden constante para que cambios simultáneos no dejen sin administradores.
             $users = User::orderBy('id')->lockForUpdate()->get();
             $target = $users->firstWhere('id', $this->element->id);
-            $this->assertCanChange($dto->actor, $target, $users->where('role', 'admin')->where('active', true)->count(), $dto);
+            $this->assertCanChange($dto->actor, $target, $users, $dto);
             $oldEmail = $target->email;
             if ($oldEmail !== $dto->email) {
                 $target->email_verified_at = null;
@@ -47,9 +48,12 @@ class UpdateUserAction
             $target->active = $dto->active;
             $target->teacher_id = $dto->teacherId;
             $target->save();
-            $target->syncLegacyRole();
+            // Solo al cambiar el perfil base se reemplazan los roles; editar otros datos conserva los personalizados.
+            if ($target->wasChanged('role')) {
+                $target->syncLegacyRole();
+            }
             if ($oldEmail !== $dto->email || ! $target->active) {
-                DB::table('password_reset_tokens')->whereIn('email', [$oldEmail, $dto->email])->delete();
+                DB::table('password_reset_tokens')->whereIn('email', [$target->school_id.'|'.$oldEmail, $target->getEmailForPasswordReset()])->delete();
             }
             if (! $target->active) {
                 $target->tokens()->delete();
@@ -62,12 +66,21 @@ class UpdateUserAction
         return $this;
     }
 
-    protected function assertCanChange(User $actor, User $target, int $activeAdmins, UpdateUserDto $dto): void
+    protected function assertCanChange(User $actor, User $target, Collection $users, UpdateUserDto $dto): void
     {
         if ($target->id === $actor->id && ! $dto->active) {
             throw ValidationException::withMessages(['active' => 'No puedes desactivar tu propia cuenta.']);
         }
-        if ($target->role === 'admin' && $target->active && ($dto->role !== 'admin' || ! $dto->active) && $activeAdmins <= 1) {
+        if (! $target->active || ! $target->hasPermission('settings.manage')) {
+            return;
+        }
+        $keepsAccess = $dto->role === $target->role
+            || array_intersect(['*', 'settings.manage'], User::permissionKeysForRole($dto->role)) !== [];
+        if ($dto->active && $keepsAccess) {
+            return;
+        }
+        $hasOtherAdmin = $users->contains(fn (User $user) => $user->id !== $target->id && $user->active && $user->hasPermission('settings.manage'));
+        if (! $hasOtherAdmin) {
             throw ValidationException::withMessages(['role' => 'Debe quedar al menos un administrador activo.']);
         }
     }
