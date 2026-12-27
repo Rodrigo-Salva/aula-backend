@@ -12,7 +12,7 @@ class AnnouncementResource extends JsonResource
         return [
             'id' => $this->id, 'title' => $this->title, 'body' => $this->body, 'audience' => $this->audience,
             'status' => $this->status, 'channels' => $this->channels, 'classroom_id' => $this->classroom_id,
-            'scheduled_for' => $this->scheduled_for, 'published_at' => $this->published_at, 'expires_at' => $this->expires_at,
+            'scheduled_for' => $this->scheduled_for?->toIso8601String(), 'published_at' => $this->published_at, 'expires_at' => $this->expires_at?->toIso8601String(),
             'created_at' => $this->created_at, 'creator' => new UserResource($this->whenLoaded('creator')),
             'classroom' => new ClassroomResource($this->whenLoaded('classroom')),
             'read' => $this->when(isset($this->read_by_user), (bool) ($this->read_by_user ?? false)),
