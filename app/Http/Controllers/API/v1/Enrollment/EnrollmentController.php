@@ -17,6 +17,7 @@ use App\Models\Enrollment;
 use App\Models\Student;
 use App\Services\DocumentCompliance;
 use App\Support\Csv;
+use App\Support\Search;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -33,9 +34,9 @@ class EnrollmentController extends Controller implements HasMiddleware
         $q = mb_substr((string) $request->query('q', ''), 0, 100);
 
         return Enrollment::with(['student', 'academicYear', 'classroom', 'user'])
-            ->when($request->filled('year'), fn ($query) => $query->where('academic_year_id', $request->query('year')))
+            ->when($request->filled('year'), fn ($query) => $query->where('academic_year_id', $request->integer('year')))
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->query('status')))
-            ->when($q !== '', fn ($query) => $query->whereHas('student', fn ($s) => $s->where(fn ($s) => $s->where('document', 'like', "%{$q}%")->orWhere('first_name', 'like', "%{$q}%")->orWhere('last_name', 'like', "%{$q}%"))))->latest();
+            ->when($q !== '', fn ($query) => $query->whereHas('student', fn ($s) => Search::apply($s, ['document', 'first_name', 'last_name'], $q)))->latest();
     }
 
     public function index(Request $request)

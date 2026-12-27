@@ -9,6 +9,7 @@ use App\Models\AdmissionEvaluation;
 use App\Models\Applicant;
 use App\Models\Classroom;
 use App\Services\AdmissionEnrollment;
+use App\Support\Search;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -23,7 +24,7 @@ class AdmissionController extends Controller
         $query = AdmissionApplication::with(['applicant', 'academicYear'])->latest();
         $query->when($request->string('status')->toString(), fn ($q, $status) => $q->where('status', $status));
         $query->when($request->integer('academic_year_id'), fn ($q, $year) => $q->where('academic_year_id', $year));
-        $query->when($request->string('q')->toString(), fn ($q, $term) => $q->whereHas('applicant', fn ($a) => $a->where('document', 'like', "%$term%")->orWhere('first_name', 'like', "%$term%")->orWhere('last_name', 'like', "%$term%")));
+        $query->when($request->string('q')->toString(), fn ($q, $term) => $q->whereHas('applicant', fn ($a) => Search::apply($a, ['document', 'first_name', 'last_name'], $term)));
 
         return AdmissionApplicationResource::collection($query->paginate(min(100, max(1, $request->integer('per_page', 20)))));
     }

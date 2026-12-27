@@ -9,6 +9,7 @@ use App\Http\Controllers\API\v1\Helpers\ApiResponse;
 use App\Http\Resources\v1\CashClosingResource;
 use App\Models\CashClosing;
 use App\Models\Payment;
+use App\Services\CashClosingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -33,6 +34,7 @@ class CloseCashAction
     protected function closeCash(CloseCashDto $dto): self
     {
         $this->element = DB::transaction(function () use ($dto) {
+            app(CashClosingService::class)->lockDate($dto->closedOn);
             $record = CashClosing::whereDate('closed_on', $dto->closedOn)->lockForUpdate()->first();
             if ($record?->is_closed) {
                 throw ValidationException::withMessages(['closed_on' => 'La caja de esa fecha ya está cerrada.']);

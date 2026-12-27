@@ -24,7 +24,7 @@ class ClassroomController extends Controller implements HasMiddleware
     public function index(Request $request)
     {
         $classrooms = Classroom::with(['academicYear', 'courses'])->withCount(['enrollments as occupied' => fn ($q) => $q->where('status', 'active')])
-            ->when($request->filled('year'), fn ($q) => $q->where('academic_year_id', $request->query('year')))
+            ->when($request->filled('year'), fn ($q) => $q->where('academic_year_id', $request->integer('year')))
             ->orderByDesc('academic_year_id')->orderBy('level')->orderBy('grade')->orderBy('section')
             ->paginate($this->perPage($request, 12))->withQueryString();
 

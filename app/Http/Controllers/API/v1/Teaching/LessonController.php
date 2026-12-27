@@ -20,7 +20,7 @@ class LessonController extends Controller
     {
         $lessons = Lesson::with(['teacher', 'course', 'classroom.academicYear'])
             ->when($request->user()->role === 'docente', fn ($q) => $q->where('teacher_id', $request->user()->teacher_id))
-            ->when($request->filled('classroom_id'), fn ($q) => $q->where('classroom_id', $request->query('classroom_id')))
+            ->when($request->filled('classroom_id'), fn ($q) => $q->where('classroom_id', $request->integer('classroom_id')))
             ->orderBy('weekday')->orderBy('starts_at')->paginate($this->perPage($request, 30))->withQueryString();
 
         return LessonResource::collection($lessons);

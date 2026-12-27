@@ -38,6 +38,7 @@ use App\Support\Tenancy\TenantContext;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -54,6 +55,10 @@ class AppServiceProvider extends ServiceProvider
     {
         foreach ([User::class, Student::class, Applicant::class, AdmissionApplication::class, AdmissionEvaluation::class, AdmissionDocument::class, Announcement::class, AnnouncementRead::class, NotificationDelivery::class, AcademicYear::class, AcademicTerm::class, DocumentRequirement::class, Classroom::class, Course::class, Competency::class, AssessmentCriterion::class, CompetencyScore::class, Enrollment::class, FinancialAid::class, PaymentAgreement::class, Charge::class, ChargeAdjustment::class, Payment::class, CashClosing::class, StudentDocument::class, EnrollmentTransfer::class, Teacher::class, Lesson::class, Attendance::class, Grade::class, SchoolSetting::class] as $model) {
             $model::observe(AuditObserver::class);
+        }
+        // Un id no numérico es "no encontrado"; PostgreSQL fallaría al compararlo con un entero.
+        foreach (['admission', 'announcement', 'charge', 'closing', 'competency', 'document', 'enrollment', 'financialAid', 'lesson', 'payment', 'school', 'student', 'term', 'token', 'user', 'year', 'role'] as $parameter) {
+            Route::pattern($parameter, '[0-9]+');
         }
         // Límite general por usuario autenticado (o por IP si no hay sesión).
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)->by(

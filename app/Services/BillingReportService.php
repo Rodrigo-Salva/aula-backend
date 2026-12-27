@@ -27,8 +27,10 @@ class BillingReportService
     /** Cuotas con saldo pendiente, de mayor a menor deuda. */
     public function topDebts(int $limit = 25): Collection
     {
-        return Charge::with(['enrollment.student', 'payments'])->whereNull('cancelled_at')->get()
-            ->filter(fn (Charge $charge) => $charge->balance_cents > 0)->sortByDesc('balance_cents')->take($limit)->values();
+        $balance = 'charges.amount_cents - COALESCE((SELECT SUM(payments.amount_cents) FROM payments WHERE payments.charge_id = charges.id AND payments.voided_at IS NULL), 0)';
+
+        return Charge::with(['enrollment.student', 'payments'])->whereNull('cancelled_at')
+            ->whereRaw("($balance) > 0")->orderByRaw("($balance) DESC")->orderBy('charges.id')->limit($limit)->get();
     }
 
     public function exportPayments($out, array $filters): void

@@ -10,6 +10,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\API\v1\Student\StudentRequest;
 use App\Http\Resources\v1\StudentResource;
 use App\Models\Student;
+use App\Support\Search;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -24,7 +25,7 @@ class StudentController extends Controller implements HasMiddleware
     public function index(Request $request)
     {
         $q = mb_substr((string) $request->query('q', ''), 0, 100);
-        $students = Student::when($q !== '', fn ($query) => $query->where(fn ($query) => $query->where('document', 'like', "%{$q}%")->orWhere('first_name', 'like', "%{$q}%")->orWhere('last_name', 'like', "%{$q}%")))
+        $students = Student::when($q !== '', fn ($query) => Search::apply($query, ['document', 'first_name', 'last_name'], $q))
             ->when($request->filled('active'), fn ($query) => $query->where('active', $request->boolean('active')))
             ->orderBy('last_name')->paginate($this->perPage($request, 12))->withQueryString();
 

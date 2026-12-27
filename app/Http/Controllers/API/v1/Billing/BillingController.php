@@ -18,6 +18,7 @@ use App\Http\Resources\v1\PaymentResource;
 use App\Models\Charge;
 use App\Models\Enrollment;
 use App\Models\Payment;
+use App\Support\Search;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -29,7 +30,7 @@ class BillingController extends Controller
     {
         $q = mb_substr((string) $request->query('q', ''), 0, 100);
         $enrollments = Enrollment::with(['student', 'academicYear', 'classroom', 'charges.payments'])
-            ->when($q, fn ($query) => $query->whereHas('student', fn ($s) => $s->where(fn ($s) => $s->where('document', 'like', "%{$q}%")->orWhere('last_name', 'like', "%{$q}%")->orWhere('first_name', 'like', "%{$q}%"))))
+            ->when($q, fn ($query) => $query->whereHas('student', fn ($s) => Search::apply($s, ['document', 'last_name', 'first_name'], $q)))
             ->latest()->paginate($this->perPage($request))->withQueryString();
 
         return EnrollmentResource::collection($enrollments);
