@@ -1,6 +1,6 @@
 # Aula — Gestión escolar
 
-API REST multiinstitución (`/api/v1`) con Laravel 13, PHP 8.3+ y MySQL 8. El panel central usa `/api/platform/v1`; la interfaz Nuxt vive en un repositorio independiente. El contrato ejecutable de todos los endpoints está en [docs/openapi.json](docs/openapi.json).
+API REST multiinstitución (`/api/v1`) con Laravel 13, PHP 8.3+ y PostgreSQL 15 o superior. El panel central usa `/api/platform/v1`; la interfaz Nuxt vive en un repositorio independiente. El contrato ejecutable de todos los endpoints está en [docs/openapi.json](docs/openapi.json).
 
 ## Ejecutar en este equipo
 
@@ -18,7 +18,7 @@ La conexión local está en `.env`. La API responde en http://127.0.0.1:8000/api
 | Apoderado | familia@aula.local | Familia2026!Demo |
 | Docente | docente@aula.local | Docente2026!Demo |
 
-Los seeders no reemplazan contraseñas ni cuentas existentes. Cambia tu contraseña con `PUT /api/v1/auth/password`. Los alumnos iniciales son ficticios y sus documentos comienzan con `DEMO`.
+Los seeders no reemplazan contraseñas ni cuentas existentes. La demostración se crea en el año escolar en curso. Cambia tu contraseña con `PUT /api/v1/auth/password`. Los alumnos iniciales son ficticios y sus documentos comienzan con `DEMO`.
 
 ## Funcionalidades
 
@@ -44,7 +44,7 @@ Los seeders no reemplazan contraseñas ni cuentas existentes. Cambia tu contrase
 - Becas/descuentos, convenios de pago, ajustes y mora idempotente, integrados al estado de cuenta.
 - Comunicados segmentados, borradores, programación, publicación, lectura y trazabilidad de entregas.
 - PDFs privados para recibos, estados de cuenta, constancias y libretas.
-- Respaldos MySQL y adjuntos con checksums; restauración comprobada en una base nueva.
+- Respaldos PostgreSQL y adjuntos con checksums; restauración comprobada en una base nueva.
 
 ## Permisos
 
@@ -54,6 +54,8 @@ Los seeders no reemplazan contraseñas ni cuentas existentes. Cambia tu contrase
 | Secretaría | Alumnos, matrículas, traslados, pagos, documentos, asistencia, notas y consulta de horarios. |
 | Docente | Consulta de su horario, notas de los cursos/secciones asignados y asistencia de esas secciones. |
 | Apoderado | Solo portal y documentos/recibos/libretas de los alumnos vinculados. |
+
+La tabla describe los perfiles base. Cada ruta exige su propio permiso (`students.view`, `billing.manage`, `academic.manage`, etc.), por lo que un rol personalizado accede exactamente a los módulos que se le asignen. Definir y asignar roles requiere `settings.manage`, y quien gestiona usuarios no puede crear ni editar cuentas con más permisos que los propios.
 
 Para habilitar un docente: registra su ficha en **Docentes**, asigna sus clases en **Horarios** y crea una cuenta con rol **Docente** vinculada a esa ficha. Cada ficha admite una cuenta. Retirar la clase revoca el acceso a ese curso/sección; inactivar la ficha bloquea el acceso docente. La asistencia es diaria por sección, compartida entre sus docentes. Las libretas completas quedan para administración y familias; el docente consulta las notas de sus cursos.
 
@@ -77,7 +79,7 @@ Activar o desactivar la verificación, cambiar la contraseña o solicitar el cie
 
 ## Instalar en otro equipo
 
-Requiere PHP 8.3+ con PDO MySQL y SQLite (pruebas), mbstring, OpenSSL, XML, ctype, curl, fileinfo, DOM y tokenizer; Composer; MySQL 8. Para respaldos, también los ejecutables `mysql` y `mysqldump` en PATH.
+Requiere PHP 8.3+ con PDO PostgreSQL (`pdo_pgsql`) y SQLite (pruebas), mbstring, OpenSSL, XML, ctype, curl, fileinfo, DOM y tokenizer; Composer; PostgreSQL 15 o superior, con las extensiones estándar `citext` y `unaccent` (las activan las migraciones). Para respaldos, también los ejecutables `psql` y `pg_dump` en PATH.
 
 ```powershell
 composer install
@@ -101,13 +103,21 @@ El seeder principal incluye la demostración de los módulos adicionales. En una
 ```powershell
 php artisan test
 php artisan openapi:generate --check
-php scripts/check-mysql.php
+php scripts/check-database.php
 php artisan school:check
 ```
 
-PHPUnit usa SQLite en memoria y cubre flujos escolares, multitenencia, plataforma, permisos dinámicos, admisión, competencias, finanzas avanzadas, comunicaciones, PDFs y el contrato OpenAPI, además de autenticación, docentes, asistencia, documentos, caja, promoción, importación y respaldos. `check-mysql.php` prueba matrícula, rechazo de duplicados, anulación y reactivación en la base local dentro de una transacción que revierte los datos temporales; puede dejar saltos en los identificadores.
+PHPUnit usa SQLite en memoria por defecto; la CI las ejecuta sobre PostgreSQL, y en local puedes hacer lo mismo definiendo `DB_CONNECTION=pgsql` y las variables `DB_*` de una base **exclusiva para pruebas**, porque se vacía. Algunas comprobaciones solo se ejecutan con PostgreSQL. La suite y cubre flujos escolares, multitenencia, plataforma, permisos dinámicos, admisión, competencias, finanzas avanzadas, comunicaciones, PDFs y el contrato OpenAPI, además de autenticación, docentes, asistencia, documentos, caja, promoción, importación y respaldos. `check-database.php` prueba matrícula, rechazo de duplicados, anulación y reactivación en la base local dentro de una transacción que revierte los datos temporales; puede dejar saltos en los identificadores.
 
 Con la API servida en el puerto 8000 puedes probarla con cualquier cliente HTTP (cabecera `Authorization: Bearer <token>`). No hay recorrido de navegador porque no hay interfaz en este proyecto.
+
+## Pasar datos desde la instalación anterior en MySQL
+
+1. Actualiza las variables `DB_*` de `.env` para PostgreSQL y completa las `LEGACY_DB_*` con los datos de MySQL (ver `.env.example`). Conserva la misma `APP_KEY`: cifra los secretos de dos pasos.
+2. `php scripts/create-database.php` y `php artisan migrate` (sin `--seed`).
+3. `php artisan school:copy-from-mysql`. Copia en una sola transacción, compara cantidades y no modifica MySQL. Necesita `pdo_mysql` solo para este paso.
+
+Los documentos adjuntos viven en `storage/app/private` y no se mueven. Los respaldos generados con la versión MySQL no se restauran con `school:restore`.
 
 ## Respaldos y restauración
 
@@ -118,7 +128,7 @@ php artisan school:restore storage/app/backups/NOMBRE_DEL_RESPALDO --database=au
 
 El respaldo contiene el SQL, un inventario `manifest.json` con cantidades por tabla y checksums SHA-256, y los documentos/logos referenciados por la base. Se guarda fuera de `public/`, en `storage/app/backups`. No incluye `.env`, `APP_KEY`, logs, capturas QA ni archivos huérfanos. Cuando `BACKUP_ENCRYPTION_KEY` está configurada, el SQL y cada adjunto se cifran y autentican por bloques con AES-256-GCM; en producción la clave es obligatoria. Genera una clave con `php -r "echo base64_encode(random_bytes(32)), PHP_EOL;"`, consérvala fuera del servidor y no la reemplaces mientras existan respaldos que dependan de ella.
 
-En producción el comando exige mantenimiento. Detén también trabajos externos que escriban datos durante la copia; la transacción del dump protege MySQL, mientras el mantenimiento permite coordinar los adjuntos y el inventario:
+En producción el comando exige mantenimiento. Detén también trabajos externos que escriban datos durante la copia; `pg_dump` toma una instantánea consistente de la base, mientras el mantenimiento permite coordinar los adjuntos y el inventario:
 
 ```sh
 php artisan down
@@ -126,7 +136,7 @@ php artisan school:backup
 php artisan up
 ```
 
-Revisa el resultado antes de considerar válida la copia. Un directorio sin `manifest.json` está incompleto. Los respaldos cifrados necesitan la misma `BACKUP_ENCRYPTION_KEY` para verificarse y restaurarse; perderla hace irrecuperables los datos. Programa este procedimiento y la copia externa con el programador del servidor; la frecuencia y retención se decidirán al contratar alojamiento. Si `mysql` o `mysqldump` no están en PATH, configura `MYSQL_BINARY` y `MYSQLDUMP_BINARY` con sus rutas completas.
+Revisa el resultado antes de considerar válida la copia. Un directorio sin `manifest.json` está incompleto. Los respaldos cifrados necesitan la misma `BACKUP_ENCRYPTION_KEY` para verificarse y restaurarse; perderla hace irrecuperables los datos. Programa este procedimiento y la copia externa con el programador del servidor; la frecuencia y retención se decidirán al contratar alojamiento. Si `psql` o `pg_dump` no están en PATH, configura `PSQL_BINARY` y `PG_DUMP_BINARY` con sus rutas completas.
 
 La restauración solo acepta una base que **no exista**, distinta de la activa, y necesita permiso `CREATE DATABASE`. Valida checksums, importa el SQL y compara las cantidades de registros. Los adjuntos se copian a un directorio nuevo bajo `storage/app/restores`. La base y los archivos que usa la aplicación se conservan. Si la importación falla, puede quedar una base destino parcial; no la uses como restauración válida.
 
@@ -134,9 +144,9 @@ Restaura únicamente respaldos propios de confianza: un dump SQL es código ejec
 
 ## Publicación posterior
 
-La aplicación está preparada para un servidor PHP/MySQL; dominio, alojamiento y envío de correo real se configuran después.
+La aplicación está preparada para un servidor PHP/PostgreSQL; dominio, alojamiento y envío de correo real se configuran después.
 
-1. Usar `deploy/production.env.example` como referencia, crear una base vacía y una cuenta MySQL propia, completar SMTP, `FRONTEND_URL` (origen HTTPS del frontend, usado por CORS y por los correos) y configurar HTTPS.
+1. Usar `deploy/production.env.example` como referencia, crear una base vacía y una cuenta PostgreSQL propia sin superusuario, dueña de la base, completar SMTP, `FRONTEND_URL` (origen HTTPS del frontend, usado por CORS y por los correos) y configurar HTTPS.
 2. Instalar dependencias con `composer install --no-dev --optimize-autoloader` y generar una clave con `php artisan key:generate` solo para una instalación nueva.
 3. Ejecutar `php artisan migrate --force` sin datos demo y crear el primer administrador con `php artisan school:admin admin@tu-colegio.example "Administrador"`. La contraseña se pide oculta.
 4. Configurar el servidor con raíz en `public/`; `deploy/nginx.conf.example` es una plantilla que requiere adaptar dominio, certificado, rutas y socket PHP-FPM. Dar escritura al proceso web únicamente donde la aplicación lo necesita: `storage/` y `bootstrap/cache/`. Ajustar PHP `upload_max_filesize` a 5M o más y `post_max_size` a 8M o más.
