@@ -16,7 +16,7 @@ class TeachingAccess
 
     public static function authorize(User $user, int $classroomId, ?int $courseId = null): void
     {
-        if (in_array($user->role, ['admin', 'secretaria'], true)) {
+        if ($user->role !== 'docente' && $user->hasPermission('teaching.view')) {
             return;
         }
         abort_unless($user->active && $user->role === 'docente' && $user->teacher?->active && self::lessons($user, $classroomId)->when($courseId !== null, fn ($q) => $q->where('course_id', $courseId))->exists(), 403);

@@ -28,6 +28,12 @@ class DocumentController extends Controller
     public function store(UploadDocumentRequest $request, Student $student): JsonResponse
     {
         Gate::authorize('view', $student);
+        $user = $request->user();
+        abort_unless(
+            $user->hasPermission('students.manage') || $user->hasPermission('documents.review')
+                || ($user->hasPermission('portal.view') && $user->students()->whereKey($student->id)->exists()),
+            403, 'No tienes permiso para cargar documentos.',
+        );
 
         return (new UploadDocumentAction(new StudentDocument))->execute(UploadDocumentDto::fromRequest($request));
     }

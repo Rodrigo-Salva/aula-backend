@@ -22,5 +22,5 @@ Route::prefix('platform/v1')->group(base_path('routes/platform.php'));
 Route::prefix('v1')->middleware('school')->group(function () {
     Route::group([], base_path('routes/v1/api.php'));
 
-    Route::middleware(['auth:sanctum', 'active', 'can:staff'])->group(base_path('routes/v1/admin.php'));
+    Route::middleware(['auth:sanctum', 'active'])->group(base_path('routes/v1/admin.php'));
 });

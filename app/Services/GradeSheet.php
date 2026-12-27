@@ -39,7 +39,7 @@ class GradeSheet
     public function visibleTerms(Enrollment $enrollment, User $viewer): Collection
     {
         $terms = $enrollment->academicYear->terms;
-        if ($viewer->role === 'apoderado') {
+        if (! $viewer->hasPermission('students.view') && ! $viewer->hasPermission('teaching.view')) {
             $terms = $terms->where('status', 'published')->values();
             $enrollment->setRelation('grades', $enrollment->grades->whereIn('term', $terms->pluck('number'))->values());
             $enrollment->setRelation('competencyScores', $enrollment->competencyScores->whereIn('term', $terms->pluck('number'))->values());

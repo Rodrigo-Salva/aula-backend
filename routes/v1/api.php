@@ -68,12 +68,12 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     // Administración, secretaría y docentes.
     Route::middleware('can:academic')->group(function () {
         Route::get('attendance', [AttendanceController::class, 'index']);
-        Route::post('attendance', [AttendanceController::class, 'store']);
+        Route::middleware('permission:teaching.manage')->post('attendance', [AttendanceController::class, 'store']);
         Route::get('grades', [GradeController::class, 'index']);
-        Route::post('grades', [GradeController::class, 'store']);
+        Route::middleware('permission:teaching.manage')->post('grades', [GradeController::class, 'store']);
         Route::get('competencies', [CompetencyController::class, 'index']);
         Route::get('competency-grades', [CompetencyGradeController::class, 'index']);
-        Route::post('competency-grades', [CompetencyGradeController::class, 'store']);
+        Route::middleware('permission:teaching.manage')->post('competency-grades', [CompetencyGradeController::class, 'store']);
         Route::get('lessons', [LessonController::class, 'index']);
     });
 });
