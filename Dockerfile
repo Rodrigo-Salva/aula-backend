@@ -4,8 +4,8 @@ COPY composer.json composer.lock ./
 RUN composer install --no-dev --prefer-dist --no-interaction --no-scripts --optimize-autoloader
 
 FROM php:8.3-fpm-alpine
-RUN apk add --no-cache icu-dev libzip-dev mysql-client \
-    && docker-php-ext-install intl pdo_mysql zip opcache
+RUN apk add --no-cache icu-dev libzip-dev postgresql-dev postgresql-client \
+    && docker-php-ext-install intl pdo_pgsql zip opcache
 WORKDIR /var/www/html
 COPY --from=vendor /app/vendor ./vendor
 COPY . .
