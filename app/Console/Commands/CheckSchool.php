@@ -17,7 +17,7 @@ class CheckSchool extends Command
         $checks = ['Clave de aplicación configurada' => filled(config('app.key'))];
         try {
             DB::connection()->getPdo();
-            $checks['Conexión MySQL'] = DB::connection()->getDriverName() === 'mysql';
+            $checks['Conexión PostgreSQL'] = DB::connection()->getDriverName() === 'pgsql';
             $migrator = app('migrator');
             $pending = array_diff(array_keys($migrator->getMigrationFiles(database_path('migrations'))), $migrator->getRepository()->getRan());
             $checks['Migraciones al día'] = count($pending) === 0;
@@ -33,7 +33,7 @@ class CheckSchool extends Command
             $checks['Frontend HTTPS configurado (FRONTEND_URL)'] = str_starts_with((string) config('app.frontend_url'), 'https://');
             $checks['CORS limitado al frontend'] = config('cors.allowed_origins') !== [] && ! in_array('*', config('cors.allowed_origins'), true);
             $checks['Correo de salida configurado'] = ! in_array(config('mail.default'), ['log', 'array'], true) && filled(config('mail.from.address'));
-            $checks['Cuenta de base distinta de root'] = config('database.connections.'.config('database.default').'.username') !== 'root';
+            $checks['Cuenta de base sin superusuario'] = ! in_array(config('database.connections.'.config('database.default').'.username'), ['root', 'postgres'], true);
             $checks['Cola asíncrona configurada'] = ! in_array(config('queue.default'), ['sync', 'null'], true);
             $backupKey = base64_decode((string) config('backup.encryption_key'), true);
             $checks['Respaldos cifrados configurados'] = $backupKey !== false && strlen($backupKey) === 32;

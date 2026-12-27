@@ -9,7 +9,7 @@ class BackupSchool extends Command
 {
     protected $signature = 'school:backup';
 
-    protected $description = 'Respalda MySQL y los documentos del colegio con checksums';
+    protected $description = 'Respalda PostgreSQL y los documentos del colegio con checksums';
 
     public function handle(SchoolBackup $backup): int
     {

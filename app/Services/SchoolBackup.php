@@ -26,11 +26,11 @@ class SchoolBackup
     private function connection(): array
     {
         $config = DB::connection()->getConfig();
-        if ($config['driver'] !== 'mysql') {
-            throw new RuntimeException('Esta herramienta requiere MySQL.');
+        if ($config['driver'] !== 'pgsql') {
+            throw new RuntimeException('Esta herramienta requiere PostgreSQL.');
         }
         if (! empty($config['read']) || ! empty($config['write'])) {
-            throw new RuntimeException('Usa una conexión MySQL única para respaldar y restaurar.');
+            throw new RuntimeException('Usa una conexión PostgreSQL única para respaldar y restaurar.');
         }
 
         return $config;
@@ -39,18 +39,13 @@ class SchoolBackup
     private function client(string $binary, array $arguments, $input = null): void
     {
         $config = $this->connection();
-        $connection = ! empty($config['unix_socket'])
-            ? ['--socket='.$config['unix_socket']]
-            : ['--protocol=TCP', '--host='.$config['host'], '--port='.$config['port']];
-        $sslCa = $config['options'][\PDO::MYSQL_ATTR_SSL_CA] ?? null;
-        if ($sslCa) {
-            $connection = array_merge($connection, ['--ssl-ca='.$sslCa, '--ssl-mode=VERIFY_IDENTITY']);
-        }
-        // Password is passed only to the child environment, never as a command-line argument.
-        $process = new Process(array_merge([$binary, '--no-defaults'], $connection, ['--user='.$config['username'], '--default-character-set=utf8mb4'], $arguments), null, ['MYSQL_PWD' => $config['password']], $input, config('backup.timeout'));
+        $connection = ['--host='.$config['host'], '--port='.$config['port'], '--username='.$config['username'], '--no-password'];
+        // La contraseña solo viaja en el entorno del proceso hijo, nunca como argumento.
+        $environment = ['PGPASSWORD' => (string) $config['password'], 'PGSSLMODE' => $config['sslmode'] ?? 'prefer', 'PGCLIENTENCODING' => 'UTF8'];
+        $process = new Process(array_merge([$binary], $connection, $arguments), null, $environment, $input, config('backup.timeout'));
         $process->run();
         if (! $process->isSuccessful()) {
-            throw new RuntimeException('Falló el cliente MySQL: '.trim($process->getErrorOutput()));
+            throw new RuntimeException('Falló el cliente de PostgreSQL: '.trim($process->getErrorOutput()));
         }
     }
 
@@ -67,11 +62,11 @@ class SchoolBackup
         $directory = config('backup.directory').'/'.now()->format('Ymd-His').'-'.bin2hex(random_bytes(4));
         File::makeDirectory($directory.'/uploads', 0700, true);
         $counts = [];
-        foreach (Schema::getTableListing($config['database'], false) as $table) {
+        foreach (Schema::getTableListing('public', false) as $table) {
             $counts[$table] = DB::table($table)->count();
         }
         $databasePath = $directory.'/database.sql';
-        $this->client(config('backup.mysqldump'), ['--single-transaction', '--skip-lock-tables', '--no-tablespaces', '--set-gtid-purged=OFF', '--skip-add-drop-table', '--hex-blob', '--result-file='.$databasePath, $config['database']]);
+        $this->client(config('backup.pg_dump'), ['--format=plain', '--no-owner', '--no-privileges', '--file='.$databasePath, $config['database']]);
         $databaseHash = hash_file('sha256', $databasePath);
         $files = [];
         $paths = StudentDocument::pluck('path')->merge(SchoolSetting::whereNotNull('logo_path')->pluck('logo_path'))->unique();
@@ -148,15 +143,15 @@ class SchoolBackup
     public function restore(string $directory, string $database): string
     {
         $config = $this->connection();
-        if (! preg_match('/^[a-zA-Z][a-zA-Z0-9_]{0,63}$/D', $database) || strcasecmp($database, $config['database']) === 0 || in_array(strtolower($database), ['mysql', 'sys', 'information_schema', 'performance_schema'], true)) {
+        if (! preg_match('/^[a-zA-Z][a-zA-Z0-9_]{0,63}$/D', $database) || strcasecmp($database, $config['database']) === 0 || in_array(strtolower($database), ['postgres', 'template0', 'template1'], true)) {
             throw new RuntimeException('El destino debe ser una base nueva, distinta de la base activa.');
         }
         $manifest = $this->verify($directory);
         // Never overwrite a database, even if it currently has no tables.
-        if (DB::select('SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?', [$database])) {
+        if (DB::select('SELECT 1 FROM pg_database WHERE datname = ?', [$database])) {
             throw new RuntimeException('La base destino ya existe. Elige un nombre nuevo.');
         }
-        DB::statement('CREATE DATABASE `'.$database.'` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
+        DB::statement('CREATE DATABASE "'.$database.'" TEMPLATE template0 ENCODING \'UTF8\'');
         $stream = ($manifest['version'] ?? 1) === 2 ? tmpfile() : fopen($this->safeFile($directory, 'database.sql'), 'rb');
         if ($stream === false) {
             throw new RuntimeException('No se pudo abrir el SQL del respaldo.');
@@ -166,7 +161,7 @@ class SchoolBackup
                 $this->decryptFile($this->safeFile($directory, 'database.sql.enc'), $stream, $this->requiredEncryptionKey());
                 rewind($stream);
             }
-            $this->client(config('backup.mysql'), ['--binary-mode', $database], $stream);
+            $this->client(config('backup.psql'), ['--no-psqlrc', '--quiet', '--single-transaction', '--set=ON_ERROR_STOP=1', '--dbname='.$database], $stream);
         } finally {
             fclose($stream);
         }
