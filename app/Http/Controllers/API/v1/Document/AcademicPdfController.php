@@ -21,7 +21,12 @@ class AcademicPdfController extends Controller
         Gate::authorize('view', $payment->charge->enrollment->student);
         $enrollment = $payment->charge->enrollment;
 
-        return $this->download('recibo-'.$payment->code.'.pdf', 'RECIBO DE PAGO '.$payment->code, [
+        $voided = $payment->voided_at
+            ? ['*** PAGO ANULADO el '.$payment->voided_at->format('d/m/Y').' - SIN VALIDEZ ***', 'Motivo: '.($payment->void_reason ?: '—'), '']
+            : [];
+
+        return $this->download('recibo-'.$payment->code.'.pdf', 'RECIBO DE PAGO '.$payment->code.($payment->voided_at ? ' (ANULADO)' : ''), [
+            ...$voided,
             $this->school(), 'Estudiante: '.$enrollment->student->full_name, 'Documento: '.$enrollment->student->document,
             'Año académico: '.$enrollment->academicYear->name, 'Concepto: '.$payment->charge->concept,
             'Importe: S/ '.number_format($payment->amount_cents / 100, 2), 'Fecha: '.$payment->paid_on->format('d/m/Y'),
@@ -46,11 +51,12 @@ class AcademicPdfController extends Controller
     public function certificate(Enrollment $enrollment)
     {
         $this->authorizeEnrollment($enrollment);
+        abort_unless($enrollment->status === 'active', 422, 'No se puede emitir la constancia de una matrícula anulada.');
         $enrollment->load(['student', 'academicYear', 'classroom']);
 
         return $this->download('constancia-'.$enrollment->code.'.pdf', 'CONSTANCIA DE MATRÍCULA', [
             $this->school(), '', 'Se deja constancia que '.$enrollment->student->full_name.', identificado(a) con documento '.$enrollment->student->document.', se encuentra matriculado(a) en '.$enrollment->classroom->label.' para el año académico '.$enrollment->academicYear->name.'.',
-            '', 'Código de matrícula: '.$enrollment->code, 'Fecha de matrícula: '.$enrollment->enrolled_on?->format('d/m/Y'), 'Estado: '.$enrollment->status, '', 'Emitido el '.now()->format('d/m/Y H:i').'.',
+            '', 'Código de matrícula: '.$enrollment->code, 'Fecha de matrícula: '.$enrollment->enrolled_on?->format('d/m/Y'), 'Estado: Activa', '', 'Emitido el '.now()->format('d/m/Y H:i').'.',
         ]);
     }
 
