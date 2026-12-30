@@ -26,7 +26,7 @@ class AcademicTermResource extends JsonResource
             'closed_at' => $this->closed_at,
             'published_by' => $this->published_by,
             'published_at' => $this->published_at,
-            'change_reason' => $this->change_reason,
+            $this->mergeWhen((bool) $request->user()?->isStaffViewer(), fn () => ['change_reason' => $this->change_reason]),
         ];
     }
 }
