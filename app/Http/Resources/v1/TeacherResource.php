@@ -16,10 +16,13 @@ class TeacherResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'document' => $this->document,
             'name' => $this->name,
-            'email' => $this->email,
-            'phone' => $this->phone,
+            // El documento y el contacto personal del docente solo los ve el personal.
+            $this->mergeWhen((bool) $request->user()?->isStaffViewer(), fn () => [
+                'document' => $this->document,
+                'email' => $this->email,
+                'phone' => $this->phone,
+            ]),
             'specialty' => $this->specialty,
             'active' => $this->active,
             'lessons_count' => $this->whenCounted('lessons'),
