@@ -13,16 +13,19 @@ use App\Http\Resources\v1\StudentDocumentResource;
 use App\Models\Student;
 use App\Models\StudentDocument;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 
 class DocumentController extends Controller
 {
-    public function index(Student $student)
+    public function index(Request $request, Student $student)
     {
         Gate::authorize('view', $student);
+        // Quién revisó (cuenta, correo y permisos) es un dato interno: no se entrega a las familias.
+        $documents = $student->documents()->when($request->user()->isStaffViewer(), fn ($q) => $q->with('reviewer'))->latest('id')->get();
 
-        return StudentDocumentResource::collection($student->documents()->with('reviewer')->latest('id')->get());
+        return StudentDocumentResource::collection($documents);
     }
 
     public function store(UploadDocumentRequest $request, Student $student): JsonResponse
