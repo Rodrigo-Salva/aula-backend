@@ -99,6 +99,12 @@ class User extends Authenticatable
         return self::LEGACY_PERMISSIONS[$this->role] ?? [];
     }
 
+    /** Personal del colegio: ve datos internos que las familias no reciben. */
+    public function isStaffViewer(): bool
+    {
+        return $this->hasPermission('students.view') || $this->hasPermission('teaching.view') || $this->hasPermission('academic.manage');
+    }
+
     /** Permisos que otorga un perfil base en este colegio. */
     public static function permissionKeysForRole(string $slug): array
     {
