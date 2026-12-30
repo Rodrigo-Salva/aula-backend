@@ -22,9 +22,11 @@ class AttendanceResource extends JsonResource
             'on_date' => $this->on_date?->format('Y-m-d'),
             'status' => $this->status,
             'note' => $this->note,
-            'correction_reason' => $this->correction_reason,
-            'corrected_by' => $this->corrected_by,
-            'corrected_at' => $this->corrected_at,
+            $this->mergeWhen((bool) $request->user()?->isStaffViewer(), fn () => [
+                'correction_reason' => $this->correction_reason,
+                'corrected_by' => $this->corrected_by,
+                'corrected_at' => $this->corrected_at,
+            ]),
             'classroom' => new ClassroomResource($this->whenLoaded('classroom')),
             'enrollment' => new EnrollmentResource($this->whenLoaded('enrollment')),
         ];
