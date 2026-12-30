@@ -4,10 +4,12 @@ namespace Tests\Feature;
 
 use App\Models\AcademicTerm;
 use App\Models\AcademicYear;
+use App\Models\Attendance;
 use App\Models\Charge;
 use App\Models\Classroom;
 use App\Models\Course;
 use App\Models\Grade;
+use App\Models\Lesson;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\School;
@@ -99,6 +101,29 @@ class SecurityRegressionTest extends TestCase
 
         $this->assertStringContainsString('PUBLICADA', $response->getContent());
         $this->assertStringNotContainsString('BORRADOR', $response->getContent());
+    }
+
+    public function test_family_portal_does_not_expose_staff_data(): void
+    {
+        $enrollment = $this->charge()->enrollment;
+        $admin = User::factory()->create(['role' => 'admin']);
+        $teacher = Teacher::create(['document' => '45454545', 'name' => 'Profe Reservado', 'email' => 'privado@colegio.test', 'phone' => '999888777']);
+        $course = Course::create(['name' => 'Arte']);
+        Lesson::create(['classroom_id' => $enrollment->classroom_id, 'course_id' => $course->id, 'teacher_id' => $teacher->id, 'weekday' => 1, 'starts_at' => '08:00', 'ends_at' => '09:00']);
+        Attendance::create(['enrollment_id' => $enrollment->id, 'classroom_id' => $enrollment->classroom_id, 'user_id' => $admin->id, 'on_date' => '2026-11-19', 'status' => 'late', 'correction_reason' => 'MOTIVO-INTERNO', 'corrected_by' => $admin->id, 'corrected_at' => now()]);
+        StudentDocument::create(['student_id' => $enrollment->student_id, 'user_id' => $admin->id, 'kind' => 'dni', 'original_name' => 'dni.pdf', 'path' => 'x/dni.pdf', 'mime' => 'application/pdf', 'status' => 'approved', 'reviewed_by' => $admin->id, 'reviewed_at' => now()]);
+        $family = User::factory()->create(['role' => 'apoderado']);
+        $family->students()->attach($enrollment->student_id);
+
+        $portal = $this->asUser($family)->getJson('/api/v1/portal/students/'.$enrollment->student_id)->assertOk()->getContent();
+        $documents = $this->getJson('/api/v1/students/'.$enrollment->student_id.'/documents')->assertOk()->getContent();
+
+        $this->assertStringContainsString('Profe Reservado', $portal);
+        foreach (['45454545', 'privado@colegio.test', '999888777', 'MOTIVO-INTERNO'] as $secret) {
+            $this->assertStringNotContainsString($secret, $portal);
+        }
+        $this->assertStringNotContainsString($admin->email, $documents);
+        $this->assertStringContainsString($admin->email, $this->asUser($admin)->getJson('/api/v1/students/'.$enrollment->student_id.'/documents')->getContent());
     }
 
     public function test_editing_a_user_keeps_custom_roles_and_assigning_a_base_role_updates_the_profile(): void
