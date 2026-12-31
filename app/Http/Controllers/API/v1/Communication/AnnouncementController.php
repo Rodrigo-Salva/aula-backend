@@ -30,6 +30,8 @@ class AnnouncementController extends Controller
             $query->where('status', 'published')->whereHas('deliveries', fn ($delivery) => $delivery->where('user_id', $request->user()->id)->where('channel', 'in_app'))
                 ->where(fn ($active) => $active->whereNull('expires_at')->orWhere('expires_at', '>', now()));
         }
+        // Para la campana: solo lo publicado para este usuario que aún no abrió.
+        $query->when($request->boolean('unread'), fn ($q) => $q->whereDoesntHave('reads', fn ($reads) => $reads->where('user_id', $request->user()->id)));
         $query->when($request->string('status')->toString(), fn ($q, $status) => $q->where('status', $status));
 
         return AnnouncementResource::collection($query->latest()->paginate(min(100, max(1, $request->integer('per_page', 20)))));
