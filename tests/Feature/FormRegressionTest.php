@@ -28,4 +28,21 @@ class FormRegressionTest extends TestCase
 
         $this->assertSame(4, AcademicYear::firstOrFail()->terms()->count());
     }
+
+    public function test_the_bell_only_counts_unread_announcements_addressed_to_the_user(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->asUser($admin);
+        $payload = ['body' => 'Texto', 'audience' => 'all', 'channels' => ['in_app']];
+        foreach (['Primero', 'Segundo'] as $title) {
+            $id = $this->postJson('/api/v1/announcements', $payload + ['title' => $title])->assertCreated()->json('data.id');
+            $this->postJson("/api/v1/announcements/$id/publish")->assertOk();
+        }
+        $this->postJson('/api/v1/announcements', $payload + ['title' => 'Borrador'])->assertCreated();
+
+        $unread = '/api/v1/announcements?published_only=1&unread=1';
+        $this->getJson($unread)->assertOk()->assertJsonPath('meta.total', 2);
+        $this->postJson("/api/v1/announcements/$id/read")->assertOk();
+        $this->getJson($unread)->assertOk()->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.title', 'Primero');
+    }
 }
